@@ -274,12 +274,12 @@ main{min-width:0;padding:0 0 16px}
 @media (hover: hover) and (pointer: fine){ .fbar:not(.dragging) button:hover{color:var(--ink)} }
 .fbar button[aria-pressed="true"]{background:#34325c;color:var(--on-accent);font-weight:700}
 .fbar.has-pill button.pill-on{background:transparent;color:var(--on-accent);font-weight:700}
-.fbar.has-pill button.pill-on .fn{background:#fff;color:#34325c}
+.fbar.has-pill button.pill-on .fn{background:#fff;color:#111111}
 .fbar.dragging .fbar-pill{transition:width .14s ease;opacity:1}
 .fbar.dragging button[aria-pressed="true"]:not(.drag-on),.fbar.dragging button.pill-on:not(.drag-on){background:transparent;color:var(--muted);font-weight:400}
-.fbar.dragging button[aria-pressed="true"]:not(.drag-on) .fn,.fbar.dragging button.pill-on:not(.drag-on) .fn{background:var(--go);color:#fff}
+.fbar.dragging button[aria-pressed="true"]:not(.drag-on) .fn,.fbar.dragging button.pill-on:not(.drag-on) .fn{background:#e07a2f;color:#111111}
 .fbar.dragging button.drag-on{background:transparent;color:var(--on-accent);font-weight:700}
-.fbar.dragging button.drag-on .fn{background:#fff;color:#34325c}
+.fbar.dragging button.drag-on .fn{background:#fff;color:#111111}
 .fbar svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .18s ease}
 .fbar button[aria-pressed="true"] svg,.fbar.has-pill button.pill-on svg,.fbar.dragging button.drag-on svg{stroke:#f59342}
 .fbar.dragging button[aria-pressed="true"]:not(.drag-on) svg,.fbar.dragging button.pill-on:not(.drag-on) svg{stroke:currentColor}
@@ -323,9 +323,9 @@ main{min-width:0;padding:0 0 16px}
 .shint strong{color:var(--ink);font-weight:600}
 .sbody .pgrid{margin-top:6px}
 .fbar button{position:relative}
-.fn{position:absolute;top:3px;right:6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--go);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+.fn{position:absolute;top:3px;right:6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e07a2f;color:#111111;font-size:11px;font-weight:700;line-height:18px;text-align:center}
 .fn[hidden]{display:none}
-.fbar button[aria-pressed="true"] .fn{background:#fff;color:#34325c}
+.fbar button[aria-pressed="true"] .fn{background:#fff;color:#111111}
 .fbar button.open{box-shadow:inset 0 0 0 2px #56538a}
 .fbar.dragging button.open{box-shadow:none}
 .fpanel{position:absolute;z-index:30;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:min(360px,calc(100vw - 24px));padding:10px;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
