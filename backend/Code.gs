@@ -450,26 +450,66 @@ function cleanShareUrl_(raw) {
   return u.length > 300 ? "" : u;
 }
 
+function decodeHtml_(s) {
+  return String(s == null ? "" : s)
+    .replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ")
+    .replace(/&#x([0-9a-f]+);/gi, function (_, h) { return String.fromCharCode(parseInt(h, 16)); })
+    .replace(/&#(\d+);/g, function (_, d) { return String.fromCharCode(Number(d)); });
+}
+
 function metaOf_(html, prop) {
   var re1 = new RegExp('<meta[^>]*(?:property|name)=["\']' + prop + '["\'][^>]*content=["\']([^"\']*)["\']', "i");
   var re2 = new RegExp('<meta[^>]*content=["\']([^"\']*)["\'][^>]*(?:property|name)=["\']' + prop + '["\']', "i");
   var m = html.match(re1) || html.match(re2);
-  return m ? m[1].replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
-    .replace(/&#x([0-9a-f]+);/gi, function (_, h) { return String.fromCharCode(parseInt(h, 16)); })
-    .replace(/&#(\d+);/g, function (_, d) { return String.fromCharCode(Number(d)); }) : "";
+  return m ? decodeHtml_(m[1]) : "";
 }
 
 var FETCH_LOG_ = [];
+var IG_WALL_RE_ = /建立帳號或登入|歡迎回到\s*Instagram|登入以查看|Create an account or log in|Welcome back to Instagram|Log in to Instagram|Sign up for Instagram|^Login/i;
 
 // 從網頁 HTML 的 og 標籤取出貼文標題與說明；是登入牆或內容太少就回傳空字串
 function textFromHtml_(html) {
   html = String(html || "");
   var t = metaOf_(html, "og:title"), d = metaOf_(html, "og:description") || metaOf_(html, "description");
-  if (/^(instagram|login)/i.test(t.trim())) t = "";
-  if (/建立帳號或登入|Create an account or log in|Log in to Instagram|^Login/i.test(d)) { d = ""; FETCH_LOG_.push("instagram=登入牆"); }
+  if (/^(instagram|login|登入)/i.test(t.trim()) || /登入\s*[•·・]\s*instagram/i.test(t)) t = "";
+  if (IG_WALL_RE_.test(d.trim())) { d = ""; FETCH_LOG_.push("instagram=登入牆"); }
   if (d.trim().length > 15 || (t && (t + d).length > 30)) return ("Title: " + t + "\nDescription: " + d).slice(0, 4000);
   return "";
 }
+
+// 從 Instagram /embed/captioned/ 頁面抽出貼文文字
+function textFromIgEmbed_(html) {
+  html = String(html || "");
+  if (!html) return "";
+  var caption = "";
+  var m = html.match(/<div\b[^>]*class=["'][^"']*\bCaption\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
+  if (m) {
+    caption = m[1]
+      .replace(/<script[\s\S]*?<\/script>/gi, "")
+      .replace(/<style[\s\S]*?<\/style>/gi, "")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/p>/gi, "\n")
+      .replace(/<[^>]+>/g, " ");
+    caption = decodeHtml_(caption)
+      .replace(/(?:View all \d+ comments|查看全部\s*\d+\s*則留言)[\s\S]*$/i, "")
+      .replace(/[ \t]+/g, " ")
+      .replace(/\n\s+/g, "\n")
+      .trim();
+  }
+  if (caption.length <= 15) {
+    var jm = html.match(/"edge_media_to_caption"\s*:\s*\{\s*"edges"\s*:\s*\[\s*\{\s*"node"\s*:\s*\{\s*"text"\s*:\s*("(?:\\.|[^"\\])*")/) ||
+      html.match(/"caption"\s*:\s*("(?:\\.|[^"\\])*")/);
+    if (jm) {
+      try { caption = String(JSON.parse(jm[1]) || "").trim(); } catch (e) {}
+    }
+  }
+  if (caption.length > 15 && !IG_WALL_RE_.test(caption) && !/登入\s*[•·・]\s*instagram/i.test(caption)) {
+    return ("Title: Instagram 貼文\nDescription: " + caption).slice(0, 4000);
+  }
+  return "";
+}
+
 function get_(url, ua) {
   var host = url.replace(/^https:\/\/(www\.)?/, "").split("/")[0];
   var r;
@@ -484,23 +524,42 @@ function get_(url, ua) {
   return code === 200 ? r.getContentText() : "";
 }
 
-// 抓貼文文字：先試 Meta 爬蟲（og 標籤），再用 Jina Reader 備援；都抓不到回傳空字串
+// 抓貼文文字：先試 Meta 爬蟲（og 標籤），IG 試 /embed/captioned/，Threads 試 oembed，最後用 Jina Reader 備援；都抓不到回傳空字串
 function fetchPostText_(url) {
   var crawler = "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)";
+  var browserUa = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+  var targetUrl = url;
+  if (/instagram\.com\/share\//i.test(targetUrl)) {
+    try {
+      var sr = UrlFetchApp.fetch(targetUrl, { muteHttpExceptions: true, followRedirects: false, headers: { "User-Agent": browserUa } });
+      var hdrs = sr.getHeaders();
+      var loc = hdrs.Location || hdrs.location || "";
+      if (loc && /^https:\/\//.test(loc)) targetUrl = loc.replace(/[?#].*$/, "");
+    } catch (e) {}
+  }
   try {
-    var fromMeta = textFromHtml_(get_(url, crawler));
+    var fromMeta = textFromHtml_(get_(targetUrl, crawler));
     if (fromMeta) return fromMeta;
   } catch (e) {}
-  if (/threads\.(net|com)\//.test(url)) {
+  if (/instagram\.com/i.test(targetUrl)) {
+    var igm = targetUrl.match(/instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i);
+    if (igm) {
+      try {
+        var fromEmbed = textFromIgEmbed_(get_("https://www.instagram.com/p/" + igm[1] + "/embed/captioned/", browserUa));
+        if (fromEmbed) return fromEmbed;
+      } catch (e) {}
+    }
+  }
+  if (/threads\.(net|com)\//.test(targetUrl)) {
     try {
-      var o = JSON.parse(get_("https://www.threads.net/oembed?url=" + encodeURIComponent(url), crawler) || "{}");
+      var o = JSON.parse(get_("https://www.threads.net/oembed?url=" + encodeURIComponent(targetUrl), crawler) || "{}");
       var ot = "Author: " + (o.author_name || "") + "\nTitle: " + (o.title || "") + "\nHTML: " + (o.html || "");
       if (ot.length > 60) return ot.slice(0, 4000);
     } catch (e) {}
   }
   try {
-    var txt = get_("https://r.jina.ai/" + url, "Mozilla/5.0");
-    if (txt.length > 50 && !/Just a moment|Access Denied|AbuseAlleviation|login • instagram/i.test(txt)) return txt.slice(0, 4000);
+    var txt = get_("https://r.jina.ai/" + targetUrl, "Mozilla/5.0");
+    if (txt.length > 50 && !/Just a moment|Access Denied|AbuseAlleviation|login\s*[•·・]\s*instagram|登入\s*[•·・]\s*instagram|歡迎回到\s*Instagram|Welcome back to Instagram|建立帳號或登入|Create an account or log in/i.test(txt)) return txt.slice(0, 4000);
   } catch (e) {}
   return "";
 }
