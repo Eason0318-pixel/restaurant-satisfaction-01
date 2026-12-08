@@ -151,3 +151,4 @@ menus/            各餐廳菜單截圖（參考用，已列入 .gitignore，不
 * **桌機版餐廳側欄搜尋（2026-11）：** 桌機（>820px）側欄頂部原本的「寫評價・餐廳」標題已拿掉，改放「搜尋餐廳」輸入框（`#rsearch`，與手機版共用，依名稱即時過濾）；鉛筆編輯鈕只在手機版顯示。手機版搜尋列的 class 叫 `rsrow`（曾與找餐廳的 `srow` 撞名造成桌機版跑版，勿改回）。另外手機版編輯模式的「完成」鈕只有勾勾圖示，與鉛筆鈕位置重疊。沒有動後端與 `API_URL`。
 
 * **桌機版品項卡片排版（2026-11）：** 桌機（>820px）每張卡分兩欄：左欄（寬 27rem）上方是品項名稱（不限制行數，長名字只在左欄換行）、下方是四顆評價按鈕；右欄整塊是備註格（`.dn`，從卡片最上方開始，高度固定 124px，不被名稱往下擠）。手機版維持名稱在上、按鈕在下。沒有動後端與 `API_URL`。
+* **Maps Experience Agent Tools 自動補齊（2026-12）：** 後端 `backend/Code.gs` 新增 `mapsToolSearch_()` 與 `lookupViaMapsTool_()`，於手機分享 `share_()` 時優先呼叫 `https://mapstools.googleapis.com/v1:searchText`（使用指令碼屬性 `MAPS_API_KEY`）查詢即時 Google 地圖店家資訊（星數、營業時間、公休日、地址、縣市區、價位與地圖連結），再由 Gemini 核對是否為同一間店；未設金鑰或失敗時自動退回原本的 `geminiGround_()`。另新增台南、高雄批次檢查與補齊函式（`previewMissingTainanKaohsiung`、`fillMissingTainanKaohsiung`、`resetBackfillProgress`，每批 15 間、只補空白欄位不覆蓋）。`index.html` 與 `API_URL` 未更動，需到 Apps Script「管理部署作業 → 編輯（鉛筆）→ 新版本」更新（勿選新增部署作業）。

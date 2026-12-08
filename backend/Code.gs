@@ -642,9 +642,134 @@ function geminiGround_(prompt, searchOnly) {
   return { why: why.join("、") || "查詢失敗" };
 }
 
-// 到 Google 地圖找「這間店本身」（用地址對照，不是只定位地址），讀取星數、營業時間；不確定是同一間就不採用
+// 呼叫 Google Maps Experience Agent Tools（mapstools.googleapis.com/v1:searchText）查詢真實店家資料；沒設定金鑰或失敗回傳 { ok: false, why }
+function mapsToolSearch_(query) {
+  var key = PropertiesService.getScriptProperties().getProperty("MAPS_API_KEY");
+  if (!key) return { ok: false, noKey: true, why: "未設定 MAPS_API_KEY" };
+  var url = "https://mapstools.googleapis.com/v1:searchText";
+  var flags = [true, false]; // 先試含評論摘要的 Pro 參數；若 Demo Key 或權限回 400/403，改用標準參數再試一次
+  var lastCode = 0;
+  for (var i = 0; i < flags.length; i++) {
+    try {
+      var r = UrlFetchApp.fetch(url, {
+        method: "post",
+        contentType: "application/json",
+        muteHttpExceptions: true,
+        headers: { "X-Goog-Api-Key": key },
+        payload: JSON.stringify({
+          textQuery: query,
+          languageCode: "zh-TW",
+          regionCode: "TW",
+          pageSize: 3,
+          includeExtendedDetails: flags[i]
+        })
+      });
+      var code = r.getResponseCode();
+      lastCode = code;
+      if (code === 200) {
+        var body = JSON.parse(r.getContentText() || "{}");
+        return {
+          ok: true,
+          summary: String(body.summary || ""),
+          places: Array.isArray(body.places) ? body.places : []
+        };
+      }
+      if ((code === 400 || code === 403) && flags[i]) continue;
+      return { ok: false, why: "Maps工具 " + code };
+    } catch (e) {
+      return { ok: false, why: "Maps工具錯誤：" + String(e && e.message || e).slice(0, 40) };
+    }
+  }
+  return { ok: false, why: "Maps工具 " + lastCode };
+}
+
+// 透過 Maps Experience Agent Tools 查店家，再由 Gemini 比對是否為同一間店並整理成試算表格式
+function lookupViaMapsTool_(name, county, district, addr) {
+  var area = [county, district].filter(Boolean).join("");
+  var query = [name, addr || area, "地址 營業時間 公休日 Google 評分 星數 每人價位"].filter(Boolean).join(" ");
+  var res = mapsToolSearch_(query);
+  if (!res.ok) return res;
+  if (!res.summary && !res.places.length) return { ok: false, why: "Maps 工具查無資料" };
+
+  var compactPlaces = res.places.slice(0, 3).map(function (p, idx) {
+    var links = p && p.googleMapsLinks ? p.googleMapsLinks : {};
+    return {
+      index: idx,
+      id: String(p && p.id || ""),
+      place: String(p && p.place || ""),
+      placeUri: String(links.placeUri || "")
+    };
+  });
+
+  var d;
+  try {
+    d = gemini_(
+      "你是餐廳資料核對助手。請根據下面 Google Maps 工具查到的真實資料，確認是否與目標餐廳是「同一間店」，並整理成指定格式。\n" +
+      "【目標餐廳】\n店名：" + name + "\n貼文地址：" + (addr || "（貼文沒寫）") + "\n縣市區：" + (area || "（貼文沒寫）") + "\n\n" +
+      "【Google Maps 工具摘要】\n" + (res.summary || "（無摘要）") + "\n\n" +
+      "【Google Maps 候選地點】\n" + JSON.stringify(compactPlaces) + "\n\n" +
+      "規則：\n" +
+      "1. 必須確認找到的是同一間店（店名相近且位置／地址／縣市相符），分店不同或縣市不符就填 found: false。\n" +
+      "2. 查不到或資料沒寫的欄位一律留空字串（rating 填 0），不要猜測或編造。\n" +
+      "3. 請輸出 JSON：\n" +
+      '{"found": true 或 false, "placeIndex": 對應候選地點的 index 整數（沒有就 -1）, "rating": Google 星數數字（例 4.3，查不到填 0）, ' +
+      '"address": "完整地址（去掉郵遞區號，查不到空字串）", "county": "縣市，例：台南、高雄、台北市、新北市（查不到空字串）", ' +
+      '"district": "區，例：中西區（查不到空字串）", ' +
+      '"hours": "營業時間，時間用「～」。只有一種營業模式就只寫時間（例：11:30～14:30、17:00～21:00）；不同日子時間不同則每種一行（用 \\n），每行開頭寫週幾（例：週一至週五 11:00～15:00\\n週六至週日 11:00～22:00）；查不到空字串", ' +
+      '"closed": "公休日，例：週二；每天營業寫「無公休」；查不到空字串", ' +
+      '"price": "每人消費價位區間（例：$200-400），查不到空字串"}'
+    );
+  } catch (e) {
+    return { ok: false, why: "Maps 資料解析失敗" };
+  }
+  if (!d || d.found !== true) return { ok: false, why: "Maps 工具沒確認到同一間店" };
+
+  var rt = Number(d.rating);
+  var rating = rt >= 1 && rt <= 5 ? String(Math.round(rt * 10) / 10) : "";
+  var hours = String(d.hours || "").trim().slice(0, 500);
+  var closed = String(d.closed || "").trim().slice(0, 500);
+  if (!closed && hours && (/每天|每日|週一至週日|週日至週六|全週/.test(hours) || (/平日|週一至週五/.test(hours) && /六日|週六至週日|週末|假日/.test(hours)))) {
+    closed = "無公休";
+  }
+
+  var mapUrl = "";
+  var idx = Number(d.placeIndex);
+  if (isFinite(idx) && idx >= 0 && idx < res.places.length) {
+    var picked = res.places[idx] || {};
+    var uri = picked.googleMapsLinks && picked.googleMapsLinks.placeUri ? String(picked.googleMapsLinks.placeUri) : "";
+    if (/^https:\/\//.test(uri)) mapUrl = uri;
+    else if (picked.id) mapUrl = "https://www.google.com/maps/place/?q=place_id:" + encodeURIComponent(String(picked.id));
+  }
+
+  return {
+    ok: true,
+    source: "mapstools",
+    rating: rating,
+    hours: hours,
+    closed: closed,
+    address: String(d.address || "").trim().slice(0, 500),
+    county: normCounty_(d.county),
+    district: String(d.district || "").trim().slice(0, 20),
+    price: String(d.price || "").trim().slice(0, 40),
+    mapUrl: mapUrl
+  };
+}
+
+// 到 Google 地圖找「這間店本身」（優先使用 Maps Experience Agent Tools，失敗或沒設金鑰時自動退回 Gemini 地圖／搜尋）；不確定是同一間就不採用
 function lookupGoogle_(name, county, district, addr) {
   if (!name || (!addr && !county)) return { ok: false, why: "貼文沒有地址或縣市，無法確認是哪一間" };
+  var mt = lookupViaMapsTool_(name, county, district, addr);
+  if (mt.ok) {
+    if (!mt.rating) {
+      var rMt = geminiGround_("請用 Google 搜尋找出下面這間餐廳在 Google 地圖上顯示的評分（1～5 的星數）。\n店名：" + name +
+        "\n地址：" + (addr || mt.address || "") + "\n縣市區：" + [county || mt.county, district || mt.district].filter(Boolean).join("") +
+        "\n必須是這個地址的這間店，分店不同就不要採用；查不到不要猜。只輸出一個 JSON：" + '{"rating": 星數數字（例 4.3，查不到填 0）}', true);
+      var nMt = rMt.data ? Number(rMt.data.rating) : 0;
+      if (nMt >= 1 && nMt <= 5) mt.rating = String(Math.round(nMt * 10) / 10);
+    }
+    return mt;
+  }
+
   var res = geminiGround_("請在 Google 地圖上找到下面這間餐廳「店家本身」的頁面（不是只定位地址），讀取它的 Google 星數與營業時間。\n" +
     "店名：" + name + "\n地址：" + (addr || "（貼文沒寫）") + "\n縣市區：" + [county, district].filter(Boolean).join("") + "\n\n" +
     "規則：1. 必須確認找到的是同一間店（店名相近且位置／地址相符），分店不同、地址不符就視為找不到。2. 查不到的欄位一律留空，不要猜。3. 只輸出一個 JSON，不要其他文字：\n" +
@@ -666,13 +791,166 @@ function lookupGoogle_(name, county, district, addr) {
     var n2 = r2.data ? Number(r2.data.rating) : 0;
     if (n2 >= 1 && n2 <= 5) rating = String(Math.round(n2 * 10) / 10);
   }
-  return { ok: true, rating: rating, hours: hours, closed: closed, address: String(d.address || "").trim().slice(0, 500) };
+  return { ok: true, source: "gemini", rating: rating, hours: hours, closed: closed, address: String(d.address || "").trim().slice(0, 500) };
 }
 
 // 測試用：在 Apps Script 編輯器選 testLookup 按「執行」，到「執行記錄」看結果（不會寫入試算表）
 function testLookup() {
+  Logger.log("Maps 金鑰：" + (PropertiesService.getScriptProperties().getProperty("MAPS_API_KEY") ? "已設定" : "沒有設定"));
   var r = lookupGoogle_("鼎泰豐 信義店", "台北", "大安區", "台北市大安區信義路二段194號");
   Logger.log(JSON.stringify(r));
+}
+
+/* ---------- 批次檢查與補齊遺漏資料（只補空白欄位，不覆蓋已有資料） ---------- */
+var BACKFILL_BATCH_SIZE = 15;
+
+// 檢查單一餐廳列（places 工作表）在 Google 地圖可補齊的欄位中，有哪些目前是空白的
+function missingFields_(r) {
+  function empty(i) { return String(r[i] == null ? "" : r[i]).trim() === ""; }
+  var list = [];
+  if (empty(3)) list.push("市區");
+  if (empty(6)) list.push("Google 星數");
+  if (empty(8)) list.push("營業時間");
+  if (empty(9)) list.push("公休日");
+  if (empty(10)) list.push("價位區間");
+  if (empty(11)) list.push("地址");
+  return list;
+}
+
+// 只檢查不修改：列出指定縣市目前遺漏的欄位統計與店家清單
+function previewMissingByCounties_(counties) {
+  var rows = rows_("places");
+  var target = {};
+  counties.forEach(function (c) { target[normCounty_(c)] = true; });
+  var total = 0;
+  var counts = { "市區": 0, "Google 星數": 0, "營業時間": 0, "公休日": 0, "價位區間": 0, "地址": 0 };
+  var lines = [];
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var county = normCounty_(r[2]);
+    if (!r[0] || !r[1] || !target[county]) continue;
+    total++;
+    var miss = missingFields_(r);
+    if (!miss.length) continue;
+    miss.forEach(function (label) { counts[label] = (counts[label] || 0) + 1; });
+    lines.push(String(r[1]) + "（" + county + String(r[3] || "") + "）：缺 " + miss.join("、"));
+  }
+  var summary = "【" + counties.join("、") + " 遺漏檢查報告】共 " + total + " 間，其中 " + lines.length + " 間有遺漏\n" +
+    "各欄位缺少數：" + Object.keys(counts).map(function (k) { return k + " " + counts[k]; }).join("｜") +
+    (lines.length ? "\n\n" + lines.join("\n") : "\n\n全部欄位都已齊全！");
+  Logger.log(summary);
+  return summary;
+}
+
+// 批次向 Maps Experience Agent Tools 查詢並補齊空白欄位（支援分批接續執行）
+function backfillPlaces_(counties, maxPerRun, progressKey) {
+  var props = PropertiesService.getScriptProperties();
+  if (!props.getProperty("MAPS_API_KEY")) {
+    throw new Error("請先在專案設定的「指令碼屬性」新增 MAPS_API_KEY");
+  }
+  var limit = maxPerRun || BACKFILL_BATCH_SIZE;
+  var done = {};
+  try { done = JSON.parse(props.getProperty(progressKey) || "{}") || {}; } catch (_) { done = {}; }
+
+  var target = {};
+  counties.forEach(function (c) { target[normCounty_(c)] = true; });
+  var rows = rows_("places");
+  var pending = [];
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var key = String(r[0] || "");
+    var county = normCounty_(r[2]);
+    if (!key || !r[1] || !target[county]) continue;
+    if (missingFields_(r).length > 0 && !done[key]) pending.push(r);
+  }
+
+  if (!pending.length) {
+    var msgNone = "【" + counties.join("、") + "】所有有遺漏的餐廳都已檢查過一輪！若要重新檢查，請執行 resetBackfillProgress。";
+    Logger.log(msgNone);
+    return msgNone;
+  }
+
+  var batch = pending.slice(0, limit);
+  var day = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd");
+  var updatedCount = 0;
+  var logs = [];
+
+  for (var b = 0; b < batch.length; b++) {
+    var row = batch[b];
+    var rKey = String(row[0]);
+    var name = String(row[1]);
+    var county = normCounty_(row[2]);
+    var district = String(row[3] || "").trim();
+    var addr = String(row[11] || "").trim();
+    var origMiss = missingFields_(row);
+
+    var g = lookupViaMapsTool_(name, county, district, addr);
+    done[rKey] = 1;
+    props.setProperty(progressKey, JSON.stringify(done));
+
+    if (!g.ok) {
+      logs.push("「" + name + "」查詢失敗：" + (g.why || "未知原因"));
+      continue;
+    }
+
+    var lock = LockService.getScriptLock();
+    var filled = [];
+    try {
+      lock.waitLock(10000);
+      var freshRows = rows_("places");
+      var rowIdx = -1;
+      for (var k = 0; k < freshRows.length; k++) {
+        if (String(freshRows[k][0] || "") === rKey) { rowIdx = k; break; }
+      }
+      if (rowIdx >= 0) {
+        var cur = freshRows[rowIdx].slice();
+        function isBlank(idx) { return String(cur[idx] == null ? "" : cur[idx]).trim() === ""; }
+        if (isBlank(3) && g.district) { cur[3] = g.district; filled.push("市區"); }
+        if (isBlank(5) && g.mapUrl) { cur[5] = g.mapUrl; filled.push("地圖連結"); }
+        if (isBlank(6) && g.rating) { cur[6] = g.rating; cur[7] = day; filled.push("Google 星數"); }
+        if (isBlank(8) && g.hours) { cur[8] = g.hours; filled.push("營業時間"); }
+        if (isBlank(9) && g.closed) { cur[9] = g.closed; filled.push("公休日"); }
+        if (isBlank(10) && g.price) { cur[10] = g.price; filled.push("價位區間"); }
+        if (isBlank(11) && g.address) { cur[11] = g.address; filled.push("地址"); }
+        if (filled.length) {
+          sh_("places").getRange(rowIdx + 2, 1, 1, HEADERS.places.length).setValues([cur]);
+          updatedCount++;
+        }
+      }
+    } finally {
+      try { lock.releaseLock(); } catch (_) {}
+    }
+
+    if (filled.length) logs.push("「" + name + "」已補上：" + filled.join("、"));
+    else logs.push("「" + name + "」查無可補新資料（原缺：" + origMiss.join("、") + "）");
+  }
+
+  var remaining = pending.length - batch.length;
+  var summary = "【" + counties.join("、") + " 批次補齊】本批處理 " + batch.length + " 間、成功補齊 " + updatedCount + " 間、尚餘 " + remaining + " 間未檢查" +
+    (remaining > 0 ? "（請再按一次「執行」繼續下一批）" : "（已全部檢查完畢！）") +
+    "\n\n" + logs.join("\n");
+  Logger.log(summary);
+  if (updatedCount > 0) {
+    logLocked_(1, "find", "批次補齊（" + counties.join("、") + "）：更新了 " + updatedCount + " 間餐廳資料", "");
+  }
+  return summary;
+}
+
+// 1. 先執行這個（不會修改資料）：查看台南、高雄目前有哪些遺漏欄位
+function previewMissingTainanKaohsiung() {
+  return previewMissingByCounties_(["台南", "高雄"]);
+}
+
+// 2. 再執行這個（每次最多處理 15 間，只補空白欄位）：自動補齊台南、高雄遺漏資料
+function fillMissingTainanKaohsiung() {
+  return backfillPlaces_(["台南", "高雄"], BACKFILL_BATCH_SIZE, "BACKFILL_DONE_TK");
+}
+
+// 3. 如需從頭重新檢查台南、高雄，先執行這個重設進度
+function resetBackfillProgress() {
+  PropertiesService.getScriptProperties().deleteProperty("BACKFILL_DONE_TK");
+  Logger.log("已重設批次補齊進度");
+  return "已重設批次補齊進度";
 }
 
 function logLocked_(col, tab, msg, ref) {
@@ -823,6 +1101,7 @@ function share_(rawUrl, pageHtml, imageB64) {
     if (t && tagList.indexOf(t) < 0) tagList.push(t);
   });
   var county = normCounty_(info.county);
+  var district = String(info.district || "").trim().slice(0, 20);
   var key = name + "|" + county;
   var hours = String(info.hours || "").trim().slice(0, 500);
   var closed = String(info.closed || "").trim().slice(0, 500);
@@ -830,24 +1109,28 @@ function share_(rawUrl, pageHtml, imageB64) {
   if (!closed && hours && (/每天|每日|週一至週日|週日至週六|全週/.test(hours) || (/平日|週一至週五/.test(hours) && /六日|週六至週日|週末|假日/.test(hours)))) closed = "無公休";
   var picks = (Array.isArray(info.picks) ? info.picks : []).map(function (x) { return String(x).trim().slice(0, 12).replace(/、/g, "，"); }).filter(Boolean).slice(0, 8).join("、");
   var addr = String(info.address || "").trim().slice(0, 500);
-  // 交給 Gemini 到 Google 地圖上找這間店本身，讀 Google 星數與營業時間（失敗就維持貼文內容，星數留空）
-  var rating = "", ratingDate = "", gnote = "";
-  var g = lookupGoogle_(name, county, String(info.district || "").trim(), addr);
+  // 到 Google 地圖找這間店本身（優先用 Maps Experience Agent Tools），補齊星數、營業時間、地址與地圖連結
+  var rating = "", ratingDate = "", gnote = "", mapUrl = "";
+  var g = lookupGoogle_(name, county, district, addr);
   if (g.ok) {
     if (g.rating) { rating = g.rating; ratingDate = day; }
     if (g.hours) hours = g.hours;           // 以 Google 地圖為準
     if (g.closed) closed = g.closed;
     if (!addr && g.address) addr = g.address;
+    if (!county && g.county) { county = g.county; key = name + "|" + county; }
+    if (!district && g.district) district = g.district;
+    if (!price && g.price) price = g.price;
+    if (g.mapUrl) mapUrl = g.mapUrl;
     if (!rating) gnote = "地圖上找到店但沒有星數";
   } else gnote = g.why;
-  var q =[county, String(info.district || "").trim(), name, addr].filter(Boolean).join(" ");
-  var map = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+  var q = [county, district, name, addr].filter(Boolean).join(" ");
+  var map = mapUrl || ("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q));
 
   var lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
     var rows = rows_("places");
-    var newRow = [key, name, county, String(info.district || "").trim().slice(0, 20), tagList.join("、"), map, rating, ratingDate,
+    var newRow = [key, name, county, district, tagList.join("、"), map, rating, ratingDate,
       hours, closed, price, addr, String(info.feature || "").trim().slice(0, 500), picks, url, "", Date.now()];
     for (var i = 0; i < rows.length; i++) {
       // 同一間店：代碼相同，或地址相同（店名寫法不同也算，例：「Manniu 慢牛 創意牛肉料理」與「慢牛 創意牛肉料理」）→ 合併成一筆
@@ -877,10 +1160,9 @@ function share_(rawUrl, pageHtml, imageB64) {
     var sh = sh_("places");
     var row = sh.getLastRow() + 1;
     if (row > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 1);
-    sh.getRange(row, 1, 1, HEADERS.places.length).setValues([[key, name, county, String(info.district || "").trim().slice(0, 20), tagList.join("、"), map, rating, ratingDate,
+    sh.getRange(row, 1, 1, HEADERS.places.length).setValues([[key, name, county, district, tagList.join("、"), map, rating, ratingDate,
       hours, closed, price, addr,
       String(info.feature || "").trim().slice(0, 500), picks, url, "", Date.now()]]);
-    var district = String(info.district || "").trim().slice(0, 20);
     log_(1, "find", "新增了一間「" + name + "」（" + ([county, district].filter(Boolean).join("") || "縣市未填") + "　" + (tagList.join("、") || "種類未填") + "）", key);
     var lack = [];
     if (!county) lack.push("縣市");
@@ -895,7 +1177,7 @@ function share_(rawUrl, pageHtml, imageB64) {
   } finally {
     try { lock.releaseLock(); } catch (_) {}
   }
-  var where = [county, String(info.district || "").trim()].filter(Boolean).join("");
+  var where = [county, district].filter(Boolean).join("");
   return "已新增「" + name + "」" + (where ? "（" + where + "）" : "（縣市沒讀到，請到詳情頁確認）") +
     (cuisine ? "，種類：" + tagList.join("、") : "，⚠ 判斷不出是哪一國料理，請之後自己標") +
     (rating ? "。Google 星數 " + rating : "。沒查到 Google 星數" + (gnote ? "（" + gnote + "）" : "") + "，之後再補") + (hours ? "" : "，查不到營業時間") +
@@ -955,6 +1237,7 @@ function testShare() {
   Logger.log("連線紀錄：" + FETCH_LOG_.join("、"));
   Logger.log("讀到的文字長度：" + t.length + "\n" + t.slice(0, 200));
   Logger.log("Gemini 金鑰：" + (PropertiesService.getScriptProperties().getProperty("GEMINI_API_KEY") ? "已設定" : "沒有設定"));
+  Logger.log("Maps 金鑰：" + (PropertiesService.getScriptProperties().getProperty("MAPS_API_KEY") ? "已設定" : "沒有設定"));
 }
 
 function handle_(op) {
