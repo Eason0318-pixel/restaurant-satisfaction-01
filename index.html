@@ -452,6 +452,36 @@ body[data-view="settings"] header{display:none}
 .set-title{margin:4px 0 14px;font-size:22px;font-weight:700;letter-spacing:.12em;color:var(--ink)}
 .set-card{padding:20px 18px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius)}
 .set-empty{margin:0;font-size:15px;line-height:1.7;color:var(--muted)}
+.set-h{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:16px;font-weight:700;letter-spacing:.08em;color:var(--ink)}
+.set-h svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--go);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.set-desc{margin:0 0 14px;font-size:14px;line-height:1.65;color:var(--muted)}
+.gbtn-wrap{display:flex;align-items:center;min-height:42px}
+.glogin{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:#ffffff;color:var(--ink);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.06);transition:background .15s,border-color .15s,transform .12s}
+.glogin:hover{background:var(--hover);border-color:var(--accent-mid)}
+.glogin:active{transform:scale(.97)}
+.glogin svg{width:20px;height:20px;flex:none}
+.acc-note{margin:10px 0 0;font-size:12.5px;line-height:1.55;color:var(--muted)}
+.acc-prof{display:flex;align-items:center;gap:12px}
+.acc-ava{width:44px;height:44px;border-radius:50%;flex:none;object-fit:cover;background:#34325c;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;overflow:hidden}
+.acc-ava img{width:100%;height:100%;object-fit:cover;display:block}
+.acc-info{flex:1;min-width:0}
+.acc-name{margin:0;font-size:16px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.acc-tag{font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:#eef0f8;color:#34325c}
+.acc-email{margin:2px 0 0;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-out{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--field);color:var(--muted);font-family:inherit;font-size:13.5px;cursor:pointer}
+.acc-out:hover{background:var(--hover);color:var(--ink)}
+.acc-bind{margin-top:16px;padding-top:16px;border-top:1px dashed var(--line)}
+.acc-bind-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.acc-bind-hd b{font-size:14px;color:var(--ink)}
+.acc-cur{font-size:13px;font-weight:600;color:#34325c;background:#eef0f8;padding:2px 10px;border-radius:999px}
+.acc-cur.none{color:var(--muted);background:var(--add-bg);font-weight:400}
+.acc-clear{margin-top:10px;background:none;border:none;padding:4px 0;font-family:inherit;font-size:13px;color:var(--muted);text-decoration:underline;cursor:pointer}
+.acc-clear:hover{color:var(--danger)}
+.mbtn.on{background:#34325c;border-color:#34325c;color:#ffffff;font-weight:700}
+.mbtn.on:hover{background:#252346;border-color:#252346}
+.mbtn.on small{color:rgba(255,255,255,.82)}
+.sheet-me{margin:10px 0 6px;padding:8px 12px;border-radius:12px;background:#eef0f8;color:#2a2940;font-size:13.5px;line-height:1.5}
+.sheet-me b{color:#34325c}
 
 /* 留言身分頁面 */
 .overlay{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:stretch;justify-content:center;z-index:60}
@@ -766,8 +796,35 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
     <section class="section" id="settingsView" hidden>
       <div class="set-wrap">
         <h2 class="set-title">設定</h2>
-        <div class="set-card">
-          <p class="set-empty">這裡將放置與設定相關的功能與選項。</p>
+        <div class="set-card" id="accCard">
+          <h3 class="set-h"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>帳號</h3>
+          <div id="accOut">
+            <p class="set-desc">登入個人 Google 帳號後，可固定自己的留言身分組；在寫評價頁面留言時會先自動帶入，送出前仍可更改。</p>
+            <div class="gbtn-wrap" id="gBtnWrap" hidden></div>
+            <button type="button" class="glogin" id="gLoginBtn" data-act="glogin"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.2 14.2a7.2 7.2 0 0 1 0-4.4V6.7H1.2a12 12 0 0 0 0 10.6l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A11.9 11.9 0 0 0 12 0 12 12 0 0 0 1.2 6.7l4 3.1c1-2.9 3.6-5 6.8-5z"/></svg><span>使用 Google 帳號登入</span></button>
+            <p class="acc-note" id="accHint" hidden></p>
+          </div>
+          <div id="accIn" hidden>
+            <div class="acc-prof">
+              <div class="acc-ava" id="accAva" aria-hidden="true"></div>
+              <div class="acc-info">
+                <p class="acc-name"><span id="accName"></span><span class="acc-tag" id="accDemoTag" hidden>本機測試</span></p>
+                <p class="acc-email" id="accEmail"></p>
+              </div>
+              <button type="button" class="acc-out" data-act="glogout">登出</button>
+            </div>
+            <div class="acc-bind">
+              <div class="acc-bind-hd"><b>固定留言身分組</b><span class="acc-cur" id="accCur"></span></div>
+              <p class="set-desc">選擇你在「寫評價」時要自動帶入的身分（留言時仍可改選其他人）：</p>
+              <div class="members" id="accMembers"></div>
+              <p class="label">或新增並綁定身分</p>
+              <div class="newmem">
+                <input id="accNewMember" maxlength="12" placeholder="例：爸爸、媽媽、小明" aria-label="新增並綁定身分名字" autocomplete="off">
+                <button class="ghost" type="button" id="accAddBtn" data-act="accadd">新增並綁定</button>
+              </div>
+              <button type="button" class="acc-clear" id="accClearBtn" data-act="accclear" hidden>解除固定身分</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -782,6 +839,7 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
     <h2 id="sheetTitle">留言身分</h2>
     <p class="sub" id="sheetSub"></p>
     <div id="pickBox">
+      <p class="sheet-me" id="sheetMe" hidden>已自動帶入你的身分：<b id="sheetMeName"></b>（點下方其他身分可更改）</p>
       <p class="label">選擇留言身分（新增過的身分會保留，其他品項也能直接選）</p>
       <div class="members" id="memberList"></div>
       <p class="label">新增身分</p>
@@ -792,7 +850,7 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
     </div>
     <p class="label"><label for="sheetNote" id="sheetNoteLabel">備註（選填，留空就不更動原本的備註）</label></p>
     <textarea id="sheetNote" maxlength="300" placeholder="口感、部位、推薦吃法…"></textarea>
-    <div class="row"><button class="primary" type="button" id="noteSave" hidden>儲存修改</button><button class="ghost" type="button" id="sheetClose">取消</button></div>
+    <div class="row"><button class="primary" type="button" id="sheetSubmit" hidden>確認送出</button><button class="primary" type="button" id="noteSave" hidden>儲存修改</button><button class="ghost" type="button" id="sheetClose">取消</button></div>
   </div>
 </div>
 <div class="pstage-scrim" id="pstageScrim" hidden></div>
@@ -805,6 +863,9 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
   // ★ 設定：把 Apps Script 部署後得到的網址（結尾是 /exec）貼在引號裡。
   //   留空的話，資料只會存在這支手機的瀏覽器，不會和家人同步。
   var API_URL = "https://script.google.com/macros/s/AKfycbzFvA2VTw_35WXoQVMAmzImIGqduM93SeCfqy3CQKOUCB7ExuUNQ3rRqjsqTlqjGBjj/exec";
+  // ★ Google 帳號登入：在 Google Cloud Console 建立 OAuth 用戶端 ID（網頁應用程式）後，貼在下方引號裡。
+  //   留空時，本機預覽（localhost）可先用「測試帳號」體驗登入與綁定身分組流程；正式網址則會提示尚未設定。
+  var GOOGLE_CLIENT_ID = "141609271636-iofd563qgd14h780m8obboc6k9tmpue2.apps.googleusercontent.com";
   var POLL_MS = 20000;
 
   var KEY = "meat-rating-v2";
@@ -1299,6 +1360,17 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
       if(it && !BAD[v.member]) it.votes[v.member] = { r:v.r, n:v.n, t:v.t };
     });
     S = normalize({ restaurants:st.restaurants, items:items, members:(st.members || []).filter(function(m){ return !BAD[m]; }) });
+    if(st.accounts && typeof st.accounts === "object"){
+      var nextAcc = {};
+      if(ACCOUNTS.demo_local_user) nextAcc.demo_local_user = ACCOUNTS.demo_local_user;
+      Object.keys(st.accounts).forEach(function(k){
+        var mv = String(st.accounts[k] || "").trim();
+        if(k && mv && !BAD[k] && !BAD[mv]) nextAcc[k] = mv;
+      });
+      ACCOUNTS = nextAcc;
+      saveAccounts();
+      if(AUTH && !AUTH.demo && ACCOUNTS[AUTH.sub]) setMe(ACCOUNTS[AUTH.sub]);
+    }
     if(Array.isArray(st.places)){
       // 雲端的 places 工作表是正本，已經包含所有修改，所以暫存的修改可以清掉
       SRV = st.places; PEDIT = {}; savePE();
@@ -2234,6 +2306,7 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
       applyTheme(null);
       setTitle("設定");
       document.title = "美食地圖";
+      renderAccount();
       return;
     }
     setTitle(rest ? rest.name : "");
@@ -2416,19 +2489,175 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
   }
   $("#restDelete").addEventListener("click", function(e){ deleteRest(e.currentTarget); });
 
+  /* ---------- Google 帳號與固定身分組 ---------- */
+  var AUTH_KEY = "meat-rating-auth", ACC_KEY = "meat-rating-accounts";
+  var AUTH = null, ACCOUNTS = {}, gisLoading = false, gisReady = false;
+  (function(){
+    try{ var a = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); if(a && typeof a === "object" && a.sub) AUTH = a; }catch(e){}
+    try{ var m = JSON.parse(localStorage.getItem(ACC_KEY) || "{}"); if(m && typeof m === "object") ACCOUNTS = m; }catch(e){}
+  })();
+  function isLocalHost(){ return location.hostname === "localhost" || location.hostname === "127.0.0.1"; }
+  function saveAuth(){ try{ if(AUTH) localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)); else localStorage.removeItem(AUTH_KEY); }catch(e){} }
+  function saveAccounts(){ try{ localStorage.setItem(ACC_KEY, JSON.stringify(ACCOUNTS)); }catch(e){} }
+  function fixedMember(){ return (AUTH && AUTH.sub && ACCOUNTS[AUTH.sub]) ? ACCOUNTS[AUTH.sub] : ""; }
+  function decodeJwtPayload(token){
+    var part = String(token || "").split(".")[1];
+    if(!part) throw new Error("invalid jwt");
+    part = part.replace(/-/g, "+").replace(/_/g, "/");
+    while(part.length % 4) part += "=";
+    var bin = atob(part);
+    if(typeof TextDecoder !== "undefined"){
+      var bytes = new Uint8Array(bin.length);
+      for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder("utf-8").decode(bytes));
+    }
+    return JSON.parse(decodeURIComponent(escape(bin)));
+  }
+  function onGoogleCredential(res){
+    try{
+      var p = decodeJwtPayload(res && res.credential);
+      if(!p || !p.sub) throw new Error("missing sub");
+      AUTH = { sub:String(p.sub), name:String(p.name || p.email || "Google 使用者"), email:String(p.email || ""), picture:String(p.picture || "") };
+      saveAuth();
+      if(ACCOUNTS[AUTH.sub]) setMe(ACCOUNTS[AUTH.sub]);
+      renderAccount();
+      toast("已登入 Google 帳號");
+    }catch(e){
+      toast("登入失敗，請再試一次");
+    }
+  }
+  function mountGoogleBtn(){
+    var wrap = $("#gBtnWrap");
+    if(!wrap || !GOOGLE_CLIENT_ID || !window.google || !google.accounts || !google.accounts.id) return;
+    if(!gisReady){
+      google.accounts.id.initialize({ client_id:GOOGLE_CLIENT_ID, callback:onGoogleCredential, auto_select:false });
+      gisReady = true;
+    }
+    wrap.innerHTML = "";
+    google.accounts.id.renderButton(wrap, { type:"standard", shape:"pill", theme:"outline", size:"large", text:"signin_with", locale:"zh_TW" });
+  }
+  function initGoogleSignIn(){
+    if(!GOOGLE_CLIENT_ID) return;
+    if(window.google && google.accounts && google.accounts.id){ mountGoogleBtn(); return; }
+    if(gisLoading) return;
+    gisLoading = true;
+    var s = document.createElement("script");
+    s.src = "https://accounts.google.com/gsi/client";
+    s.async = true; s.defer = true;
+    s.onload = function(){ gisLoading = false; mountGoogleBtn(); };
+    s.onerror = function(){ gisLoading = false; var h = $("#accHint"); if(h){ h.hidden = false; h.textContent = "無法載入 Google 登入元件，請檢查網路後重試。"; } };
+    document.head.appendChild(s);
+  }
+  function handleGLoginClick(){
+    if(GOOGLE_CLIENT_ID){ initGoogleSignIn(); return; }
+    if(isLocalHost()){
+      AUTH = { sub:"demo_local_user", name:"測試帳號", email:"demo@gmail.com", picture:"", demo:true };
+      saveAuth();
+      if(ACCOUNTS[AUTH.sub]) setMe(ACCOUNTS[AUTH.sub]);
+      renderAccount();
+      toast("已進入本機測試登入模式");
+      return;
+    }
+    toast("尚未設定 Google 用戶端 ID，請先在 index.html 填入 GOOGLE_CLIENT_ID");
+  }
+  function signOutGoogle(){
+    AUTH = null; saveAuth();
+    try{ if(window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); }catch(e){}
+    renderAccount();
+    toast("已登出 Google 帳號");
+  }
+  function bindMember(raw){
+    if(!AUTH || !AUTH.sub) return;
+    var m = String(raw || "").trim().slice(0, 12);
+    if(m && BAD[m]){ toast("這個名字不能用，請換一個"); return; }
+    if(m){
+      ACCOUNTS[AUTH.sub] = m;
+      if(S.members.indexOf(m) < 0) S.members.push(m);
+      setMe(m); save();
+    } else {
+      delete ACCOUNTS[AUTH.sub];
+    }
+    saveAccounts();
+    if(!AUTH.demo) send({ op:"setAccount", sub:AUTH.sub, member:m });
+    renderAccount();
+    toast(m ? "已固定身分為「" + m + "」" : "已解除固定身分");
+  }
+  function renderAccount(){
+    var outBox = $("#accOut"), inBox = $("#accIn");
+    if(!outBox || !inBox) return;
+    outBox.hidden = !!AUTH;
+    inBox.hidden = !AUTH;
+    if(!AUTH){
+      var gw = $("#gBtnWrap"), btn = $("#gLoginBtn"), hint = $("#accHint");
+      if(GOOGLE_CLIENT_ID){
+        gw.hidden = false; btn.hidden = true; hint.hidden = true;
+        initGoogleSignIn();
+      } else {
+        gw.hidden = true; btn.hidden = false; hint.hidden = false;
+        hint.textContent = isLocalHost()
+          ? "本機預覽模式：尚未填入 Google 用戶端 ID，點擊上方按鈕可先體驗登入與固定身分組流程。"
+          : "尚未啟用：請在 Google Cloud Console 建立 OAuth 用戶端 ID 後填入 index.html。";
+      }
+      return;
+    }
+    var ava = $("#accAva");
+    ava.innerHTML = (AUTH.picture && /^https:\/\//.test(AUTH.picture))
+      ? '<img src="' + esc(AUTH.picture) + '" alt="" referrerpolicy="no-referrer">'
+      : esc((AUTH.name || "?").charAt(0).toUpperCase());
+    $("#accName").textContent = AUTH.name || "Google 使用者";
+    $("#accEmail").textContent = AUTH.email || "";
+    $("#accDemoTag").hidden = !AUTH.demo;
+    var fm = fixedMember();
+    var curEl = $("#accCur");
+    curEl.textContent = fm ? "已固定：" + fm : "尚未固定";
+    curEl.className = "acc-cur" + (fm ? "" : " none");
+    $("#accClearBtn").hidden = !fm;
+    $("#accMembers").innerHTML = S.members.length ? S.members.map(function(m){
+      var on = m === fm;
+      return '<button type="button" class="mbtn' + (on ? " on" : "") + '" data-act="accpick" data-m="' + esc(m) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(m) + (on ? '<small>目前已固定</small>' : '') + '</button>';
+    }).join("") : '<span class="nomem">還沒有身分，請在下方輸入名字並綁定。</span>';
+  }
+  function addAndBindMember(){
+    var inp = $("#accNewMember");
+    var name = (inp.value || "").trim();
+    if(!name) return;
+    bindMember(name);
+    inp.value = "";
+  }
+
   /* ---------- 留言身分 ---------- */
-  var sheet = { id:null, v:null, edit:null };
+  var sheet = { id:null, v:null, edit:null, sel:"" };
   function setEditMode(m){
     sheet.edit = m;
     $("#pickBox").hidden = !!m;
     $("#noteSave").hidden = !m;
+    if(m) $("#sheetSubmit").hidden = true;
     $("#sheetTitle").textContent = m ? "編輯備註" : "留言身分";
     $("#sheetNoteLabel").textContent = m ? "備註內容" : "備註（選填，留空就不更動原本的備註）";
+  }
+  function updateSheetMe(){
+    var el = $("#sheetMe"), fm = fixedMember();
+    if(!el) return;
+    if(!fm || sheet.edit){ el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = (sheet.sel === fm ? "已自動帶入你的身分：" : "目前已改選身分：") + '<b id="sheetMeName">' + esc(sheet.sel) + '</b>（點下方其他身分可更改）';
+  }
+  function updateSheetSubmit(){
+    var btn = $("#sheetSubmit");
+    if(!btn) return;
+    if(sheet.edit || !sheet.sel){ btn.hidden = true; return; }
+    var it = findItem(sheet.id), curVote = (it && it.votes && it.votes[sheet.sel]) ? it.votes[sheet.sel].r : "";
+    btn.hidden = false;
+    if(sheet.v){
+      btn.textContent = (curVote === sheet.v) ? "以「" + sheet.sel + "」取消「" + sheet.v + "」" : "以「" + sheet.sel + "」送出「" + sheet.v + "」";
+    } else {
+      btn.textContent = "以「" + sheet.sel + "」留下備註";
+    }
   }
   function openEdit(id, m){
     var it = findItem(id);
     if(!it || !it.votes || !it.votes[m]) return;
-    sheet.id = id; sheet.v = null;
+    sheet.id = id; sheet.v = null; sheet.sel = "";
     setEditMode(m);
     $("#sheetSub").textContent = (findRest(cur) ? findRest(cur).name + "・" : "") + "「" + it.name + "」・" + m + " 的備註";
     $("#sheetNote").value = it.votes[m].n || "";
@@ -2446,24 +2675,27 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
     save(); closeSheet(); render(); toast("已更新備註");
   }
   function openSheet(id, v){
-    sheet.id = id; sheet.v = v;
+    var fm = fixedMember();
+    sheet.id = id; sheet.v = v; sheet.sel = fm || "";
     setEditMode(null);
     var it = findItem(id);
     $("#sheetSub").textContent = (findRest(cur) ? findRest(cur).name + "・" : "") + "「" + (it ? it.name : "") + "」・" + (v ? "你選了「" + v + "」" : "留下備註");
     $("#sheetNote").value = "";
     $("#newMember").value = "";
     renderMembers();
+    updateSheetMe();
+    updateSheetSubmit();
     $("#sheet").hidden = false;
-    var first = $("#memberList .mbtn") || $("#newMember");
+    var first = (fm && !$("#sheetSubmit").hidden) ? $("#sheetSubmit") : ($("#memberList .mbtn") || $("#newMember"));
     if(first) first.focus();
   }
-  function closeSheet(){ $("#sheet").hidden = true; sheet.id = null; }
+  function closeSheet(){ $("#sheet").hidden = true; sheet.id = null; sheet.sel = ""; }
   function renderMembers(){
     var it = findItem(sheet.id) || {};
     var votes = it.votes || {};
     $("#memberList").innerHTML = S.members.length ? S.members.map(function(m){
-      var c = votes[m] && votes[m].r;
-      return '<button type="button" class="mbtn" data-m="' + esc(m) + '">' + esc(m) + (c ? '<small>目前：' + esc(c) + '</small>' : '') + '</button>';
+      var c = votes[m] && votes[m].r, on = !!sheet.sel && m === sheet.sel;
+      return '<button type="button" class="mbtn' + (on ? " on" : "") + '" data-m="' + esc(m) + '"' + (sheet.sel ? ' aria-pressed="' + (on ? "true" : "false") + '"' : '') + '>' + esc(m) + (c ? '<small>目前：' + esc(c) + '</small>' : '') + '</button>';
     }).join("") : '<span class="nomem">還沒有身分，請在下方輸入名字。</span>';
   }
   function apply(member){
@@ -2668,12 +2900,22 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
           save(); render();
         }
       });
-    } else if(b.classList.contains("mbtn")){
-      apply(b.dataset.m);
+    } else if(act === "glogin") handleGLoginClick();
+    else if(act === "glogout") signOutGoogle();
+    else if(act === "accpick") bindMember(b.dataset.m);
+    else if(act === "accadd") addAndBindMember();
+    else if(act === "accclear") bindMember("");
+    else if(b.classList.contains("mbtn") && b.closest("#memberList")){
+      if(fixedMember()){
+        sheet.sel = b.dataset.m;
+        renderMembers(); updateSheetMe(); updateSheetSubmit();
+      } else apply(b.dataset.m);
     }
   });
   $("#addMember").addEventListener("click", addMember);
   $("#newMember").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); addMember(); } });
+  $("#accNewMember").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); addAndBindMember(); } });
+  $("#sheetSubmit").addEventListener("click", function(){ if(sheet.sel) apply(sheet.sel); });
   $("#sheetClose").addEventListener("click", closeSheet);
   $("#noteSave").addEventListener("click", saveEdit);
   $("#sheetBack").addEventListener("click", closeSheet);

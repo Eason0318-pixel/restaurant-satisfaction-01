@@ -18,13 +18,15 @@ var HEADERS = {
   places: ["key", "name", "county", "district", "tags", "map", "rating", "ratingDate", "hours", "closed", "price", "address", "feature", "picks", "post1", "post2", "createdAt"],
   // 網頁「通知」：at＝時間（毫秒）；col＝1 新增/編輯、2 異常/刪除；tab＝find 找餐廳／review 寫評價；
   // msg＝內容；ref＝點下去要去哪（找餐廳＝店家 key「店名|縣市」，寫評價＝餐廳 id）。只留最近 NOTICE_KEEP 筆
-  notices: ["at", "col", "tab", "msg", "ref"]
+  notices: ["at", "col", "tab", "msg", "ref"],
+  // Google 帳號與固定留言身分組的綁定（只存 sub 與身分名稱，不存 email）
+  accounts: ["sub", "member", "updatedAt"]
 };
 // 這些欄位一律當純文字，避免有人輸入「=...」被當成公式執行
-var TEXT_COLS = { restaurants: [1, 2], items: [1, 2, 4], votes: [1, 2, 3, 4], members: [1], places: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], notices: [1, 2, 3, 4, 5] };
+var TEXT_COLS = { restaurants: [1, 2], items: [1, 2, 4], votes: [1, 2, 3, 4], members: [1], places: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], notices: [1, 2, 3, 4, 5], accounts: [1, 2] };
 var NOTICE_KEEP = 200;
 var RATINGS = ["超好吃", "好吃", "普通", "有點雷"];
-var LIMIT = { restaurants: 30, items: 500, members: 30, votes: 8000, places: 600 };
+var LIMIT = { restaurants: 30, items: 500, members: 30, votes: 8000, places: 600, accounts: 50 };
 // 詳情頁允許修改的欄位與它在 places 工作表的第幾欄（其他欄位一律拒絕）
 // （tags、post1、post2 不在詳情頁的編輯鈕裡，只給搬家程式整批寫入）
 var PLACE_FIELDS = { tags: 5, rating: 7, ratingDate: 8, hours: 9, closed: 10, price: 11, address: 12, feature: 13, picks: 14, post1: 15, post2: 16 };
@@ -92,7 +94,12 @@ function state_() {
     .map(function (r) { return { at: Number(r[0]) || 0, col: Number(r[1]) === 2 ? 2 : 1, tab: String(r[2]) === "find" ? "find" : "review", msg: String(r[3]), ref: String(r[4] || "") }; })
     .sort(function (a, b) { return b.at - a.at; })
     .slice(0, 60);
-  return { restaurants: restaurants, items: items, votes: votes, members: members, places: places, notices: notices };
+  var accounts = {};
+  rows_("accounts").forEach(function (r) {
+    var sub = String(r[0] || "").trim(), mem = String(r[1] || "").trim();
+    if (sub && mem && BAD_NAMES.indexOf(sub) < 0 && BAD_NAMES.indexOf(mem) < 0) accounts[sub] = mem;
+  });
+  return { restaurants: restaurants, items: items, votes: votes, members: members, places: places, notices: notices, accounts: accounts };
 }
 
 // 記一則通知（呼叫端要已經拿著鎖）；寫不進去也不要影響原本的操作
@@ -228,6 +235,25 @@ function ensureMember_(name) {
   for (var i = 0; i < rows.length; i++) if (String(rows[i][0]) === name) return;
   if (rows.length >= LIMIT.members) throw new Error("身分數量已達上限");
   sh_("members").appendRow([name]);
+}
+
+function setAccount_(sub, member) {
+  sub = String(sub || "").trim();
+  if (!/^[A-Za-z0-9._-]{4,64}$/.test(sub) || BAD_NAMES.indexOf(sub) >= 0) throw new Error("帳號識別碼不正確");
+  member = member ? validName_(member, 12) : "";
+  if (member) ensureMember_(member);
+  var sh = sh_("accounts");
+  var rows = rows_("accounts");
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][0]) === sub) {
+      if (member) sh.getRange(i + 2, 1, 1, 3).setValues([[sub, member, Date.now()]]);
+      else sh.deleteRow(i + 2);
+      return;
+    }
+  }
+  if (!member) return;
+  if (rows.length >= LIMIT.accounts) throw new Error("帳號數量已達上限");
+  sh.appendRow([sub, member, Date.now()]);
 }
 
 function addItem_(id, name, rid) {
@@ -1252,6 +1278,7 @@ function handle_(op) {
     case "setPlace": setPlace_(op.key, op.field, op.value); break;
     case "importPlaces": importPlaces_(op.places); break;
     case "setPlaces": setPlaces_(op.list); break;
+    case "setAccount": setAccount_(op.sub, op.member); break;
     default: throw new Error("不支援的操作");
   }
 }
