@@ -235,6 +235,8 @@ main{min-width:0;padding:0 0 16px}
 .dchips{display:flex;flex-wrap:wrap;gap:8px}
 .dchips span{padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--field);font-size:14px}
 .dinfo{padding-top:4px;padding-bottom:4px}
+.dadded{margin:22px 0 6px;font-size:12px;letter-spacing:.06em;color:var(--muted);text-align:center}
+body.detail-on #conn{margin-top:0}
 .drow{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-top:1px dashed var(--line)}
 .drow:first-child{border-top:none}
 .drow>svg{margin-top:2px;color:var(--go)}
@@ -1987,7 +1989,8 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
       dRow("clock", "營業時間", body("hours", dText(p.hours)), edBtn("hours", "營業時間")) +
       dRow("cal", "公休日", body("closed", '<p class="dtext">' + esc(p.closed || "不確定") + '</p>'), edBtn("closed", "公休日")) +
       dRow("coin", "價位區間", body("price", dText(p.price)), edBtn("price", "價位區間")) +
-      dRow("pin", "地址", body("address", dText(p.address)), '<span class="dacts">' + (DEDIT === "address" ? "" : copy) + edBtn("address", "地址") + '</span>') + '</section></div>';
+      dRow("pin", "地址", body("address", dText(p.address)), '<span class="dacts">' + (DEDIT === "address" ? "" : copy) + edBtn("address", "地址") + '</span>') + '</section></div>' +
+      '<p class="dadded">已由 ' + esc(String(p.addedBy || "").trim() || "奕銘") + ' 新增</p>';
   }
   function syncFbarPill(animate){
     var bar = $("#fbar"), pill = bar && bar.querySelector(".fbar-pill");
@@ -2500,6 +2503,13 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
   function saveAuth(){ try{ if(AUTH) localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)); else localStorage.removeItem(AUTH_KEY); }catch(e){} }
   function saveAccounts(){ try{ localStorage.setItem(ACC_KEY, JSON.stringify(ACCOUNTS)); }catch(e){} }
   function fixedMember(){ return (AUTH && AUTH.sub && ACCOUNTS[AUTH.sub]) ? ACCOUNTS[AUTH.sub] : ""; }
+  function currentAdder(){ return fixedMember() || (AUTH && AUTH.name ? String(AUTH.name).trim().slice(0, 12) : ""); }
+  function requireGoogleLogin(actionLabel){
+    if(AUTH && AUTH.sub) return true;
+    toast("請先到「設定」登入 Google 帳號，才能" + (actionLabel || "進行此操作"));
+    setView("settings");
+    return false;
+  }
   function decodeJwtPayload(token){
     var part = String(token || "").split(".")[1];
     if(!part) throw new Error("invalid jwt");

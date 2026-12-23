@@ -14,8 +14,8 @@ var HEADERS = {
   items: ["id", "name", "createdAt", "restaurantId"],
   votes: ["itemId", "member", "rating", "note", "updatedAt"],
   members: ["name"],
-  // key＝「店名|縣市」；tags、picks 用「、」隔開；post1、post2 是原貼文網址（只收 https）；createdAt 越大越新
-  places: ["key", "name", "county", "district", "tags", "map", "rating", "ratingDate", "hours", "closed", "price", "address", "feature", "picks", "post1", "post2", "createdAt"],
+  // key＝「店名|縣市」；tags、picks 用「、」隔開；post1、post2 是原貼文網址（只收 https）；createdAt 越大越新；addedBy＝新增者身分名稱
+  places: ["key", "name", "county", "district", "tags", "map", "rating", "ratingDate", "hours", "closed", "price", "address", "feature", "picks", "post1", "post2", "createdAt", "addedBy"],
   // 網頁「通知」：at＝時間（毫秒）；col＝1 新增/編輯、2 異常/刪除；tab＝find 找餐廳／review 寫評價；
   // msg＝內容；ref＝點下去要去哪（找餐廳＝店家 key「店名|縣市」，寫評價＝餐廳 id）。只留最近 NOTICE_KEEP 筆
   notices: ["at", "col", "tab", "msg", "ref"],
@@ -23,7 +23,7 @@ var HEADERS = {
   accounts: ["sub", "member", "updatedAt"]
 };
 // 這些欄位一律當純文字，避免有人輸入「=...」被當成公式執行
-var TEXT_COLS = { restaurants: [1, 2], items: [1, 2, 4], votes: [1, 2, 3, 4], members: [1], places: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], notices: [1, 2, 3, 4, 5], accounts: [1, 2] };
+var TEXT_COLS = { restaurants: [1, 2], items: [1, 2, 4], votes: [1, 2, 3, 4], members: [1], places: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18], notices: [1, 2, 3, 4, 5], accounts: [1, 2] };
 var NOTICE_KEEP = 200;
 var RATINGS = ["超好吃", "好吃", "普通", "有點雷"];
 var LIMIT = { restaurants: 30, items: 500, members: 30, votes: 8000, places: 600, accounts: 50 };
@@ -128,7 +128,8 @@ function placeObj_(r) {
     rating: Number(s(6)) || 0, ratingDate: s(7), hours: s(8), closed: s(9), price: s(10),
     address: s(11), feature: s(12), picks: list(13),
     posts: [s(14), s(15)].filter(function (u) { return /^https:\/\//.test(u); }),
-    at: Number(r[16]) || 0
+    at: Number(r[16]) || 0,
+    addedBy: s(17)
   };
 }
 
@@ -410,7 +411,7 @@ function importPlaces_(list) {
       .filter(function (u) { return /^https:\/\//.test(u); });
     add.push([key, name, county, txt(x.district, 20), joined(x.tags, 200), txt(x.map, 300), rating, date,
       txt(x.hours, 500), txt(x.closed, 500), txt(x.price, 500), txt(x.address, 500), txt(x.feature, 500), joined(x.picks, 500),
-      posts[0] || "", posts[1] || "", Number(x.at) || Date.now()]);
+      posts[0] || "", posts[1] || "", Number(x.at) || Date.now(), validName_(x.addedBy, 12) || ""]);
   });
   if (!add.length) return;
   if (rows.length + add.length > LIMIT.places) throw new Error("店家數量已達上限");
@@ -1032,6 +1033,7 @@ function mergeRows_(a, b) {
   m[14] = posts[0] || "";
   m[15] = posts[1] || "";
   m[16] = Math.min(Number(a[16]) || Date.now(), Number(b[16]) || Date.now());
+  m[17] = s(a[17]) || s(b[17]);
   return { row: m, tagsAdded: added.join("、"), postDropped: posts.length > 2 };
 }
 
@@ -1070,8 +1072,81 @@ function mergeDuplicates_(apply) {
   }
 }
 
+function memberBySub_(sub) {
+  sub = String(sub || "").trim();
+  if (!sub || !/^[A-Za-z0-9._-]{4,64}$/.test(sub) || BAD_NAMES.indexOf(sub) >= 0) return "";
+  var rows = rows_("accounts");
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][0] || "").trim() === sub) return String(rows[i][1] || "").trim();
+  }
+  return "";
+}
+
+// 供未來「找餐廳」新增表單使用：強制要有登入 Google 帳號（sub），並記錄新增者身分
+function addPlace_(p, sub) {
+  sub = String(sub || "").trim();
+  if (!/^[A-Za-z0-9._-]{4,64}$/.test(sub) || BAD_NAMES.indexOf(sub) >= 0) {
+    throw new Error("請先登入 Google 帳號才能新增餐廳");
+  }
+  if (!p || typeof p !== "object") throw new Error("資料格式不正確");
+  var adder = memberBySub_(sub) || validName_(p.addedBy, 12);
+  if (!adder) throw new Error("請先在設定頁固定留言身分組");
+  var name = validName_(p.name, 60);
+  if (!name) throw new Error("請填寫店名");
+  function txt(v, max) { return String(v == null ? "" : v).trim().slice(0, max); }
+  function joined(a, max) {
+    return (Array.isArray(a) ? a : []).map(function (t) { return txt(t, 40).replace(/、/g, "，"); }).filter(Boolean).join("、").slice(0, max);
+  }
+  var county = normCounty_(txt(p.county, 12));
+  var district = txt(p.district, 20);
+  var key = name + "|" + county;
+  var rows = rows_("places");
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][0]) === key) throw new Error("「" + name + "」已經存在");
+  }
+  if (rows.length >= LIMIT.places) throw new Error("店家數量已達上限");
+  var rating = Number(p.rating) >= 0 && Number(p.rating) <= 5 ? String(Number(p.rating) || "") : "";
+  var date = /^\d{4}-\d{2}-\d{2}$/.test(String(p.ratingDate || "")) ? String(p.ratingDate) : "";
+  var posts = (Array.isArray(p.posts) ? p.posts : []).map(function (u) { return txt(u, 300); })
+    .filter(function (u) { return /^https:\/\//.test(u); });
+  var sh = sh_("places");
+  var row = sh.getLastRow() + 1;
+  if (row > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 1);
+  sh.getRange(row, 1, 1, HEADERS.places.length).setValues([[
+    key, name, county, district, joined(p.tags, 200), txt(p.map, 300), rating, date,
+    txt(p.hours, 500), txt(p.closed, 500), txt(p.price, 500), txt(p.address, 500),
+    txt(p.feature, 500), joined(p.picks, 500), posts[0] || "", posts[1] || "", Date.now(), adder
+  ]]);
+  log_(1, "find", "由 " + adder + " 新增了一間「" + name + "」", key);
+}
+
+// 一次性補齊：把試算表裡所有既有餐廳的 addedBy（第 18 欄）空白列都先填為「奕銘」。
+// 部署新版本後，在 Apps Script 編輯器上方選此函式按「執行」一次即可。
+function fillAddedByDefault() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var sh = sh_("places");
+    var rows = rows_("places");
+    var filled = 0;
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][17] || "").trim() === "") {
+        rows[i][17] = "奕銘";
+        filled++;
+      }
+    }
+    if (filled > 0) sh.getRange(2, 1, rows.length, HEADERS.places.length).setValues(rows);
+    var msg = "已補齊 " + filled + " 間餐廳的新增者為「奕銘」（共 " + rows.length + " 間）";
+    Logger.log(msg);
+    return msg;
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
+  }
+}
+
 // 回傳給「捷徑」顯示的訊息；成功或失敗都用 ok:true 帶 message，真的出錯才丟例外
-function share_(rawUrl, pageHtml, imageB64) {
+function share_(rawUrl, pageHtml, imageB64, addedBy, sub) {
+  var adder = memberBySub_(sub) || validName_(addedBy, 12) || "奕銘";
   var url = cleanShareUrl_(rawUrl);
   if (!url) throw new Error("這不是 Instagram 或 Threads 的貼文網址");
   var props = PropertiesService.getScriptProperties();
@@ -1157,7 +1232,7 @@ function share_(rawUrl, pageHtml, imageB64) {
   try {
     var rows = rows_("places");
     var newRow = [key, name, county, district, tagList.join("、"), map, rating, ratingDate,
-      hours, closed, price, addr, String(info.feature || "").trim().slice(0, 500), picks, url, "", Date.now()];
+      hours, closed, price, addr, String(info.feature || "").trim().slice(0, 500), picks, url, "", Date.now(), adder];
     for (var i = 0; i < rows.length; i++) {
       // 同一間店：代碼相同，或地址相同（店名寫法不同也算，例：「Manniu 慢牛 創意牛肉料理」與「慢牛 創意牛肉料理」）→ 合併成一筆
       if (String(rows[i][0]) === key || samePlace_(rows[i], newRow)) {
@@ -1188,7 +1263,7 @@ function share_(rawUrl, pageHtml, imageB64) {
     if (row > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 1);
     sh.getRange(row, 1, 1, HEADERS.places.length).setValues([[key, name, county, district, tagList.join("、"), map, rating, ratingDate,
       hours, closed, price, addr,
-      String(info.feature || "").trim().slice(0, 500), picks, url, "", Date.now()]]);
+      String(info.feature || "").trim().slice(0, 500), picks, url, "", Date.now(), adder]]);
     log_(1, "find", "新增了一間「" + name + "」（" + ([county, district].filter(Boolean).join("") || "縣市未填") + "　" + (tagList.join("、") || "種類未填") + "）", key);
     var lack = [];
     if (!county) lack.push("縣市");
@@ -1279,6 +1354,7 @@ function handle_(op) {
     case "importPlaces": importPlaces_(op.places); break;
     case "setPlaces": setPlaces_(op.list); break;
     case "setAccount": setAccount_(op.sub, op.member); break;
+    case "addPlace": addPlace_(op.place, op.sub); break;
     default: throw new Error("不支援的操作");
   }
 }
@@ -1300,7 +1376,7 @@ function doPost(e) {
     }
     if (op && op.op === "shareUrl") { // 抓貼文與問 Gemini 要等一陣子，不佔著鎖；只有寫入試算表時才上鎖
       try {
-        return json_({ ok: true, message: share_(op.url, op.html, op.image) });
+        return json_({ ok: true, message: share_(op.url, op.html, op.image, op.addedBy, op.sub) });
       } catch (err) { // 失敗也帶 message，捷徑只要取同一個欄位顯示
         var why = String(err && err.message || err);
         logLocked_(2, "find", "手機分享失敗：" + why.split("。診斷")[0].slice(0, 120), "");
