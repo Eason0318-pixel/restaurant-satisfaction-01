@@ -502,7 +502,28 @@ body[data-view="settings"] header{display:none}
 .newmem{display:flex;gap:8px}
 .newmem input{flex:1;min-width:0;font-family:inherit;font-size:15px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:var(--field);color:var(--ink)}
 .panel textarea{display:block;width:100%;min-height:64px;resize:vertical;font-family:inherit;font-size:15px;padding:10px 14px;border:1px solid var(--line);border-radius:18px;background:var(--field);color:var(--ink)}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 32px);background:var(--toast-bg);color:var(--toast-fg);padding:10px 18px;border-radius:999px;font-size:14px;z-index:70}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 32px);background:var(--toast-bg);color:var(--toast-fg);padding:10px 18px;border-radius:999px;font-size:14px;z-index:95}
+body.gate-on{overflow:hidden}
+.auth-gate{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px));overflow-y:auto}
+.gate-card{width:100%;max-width:420px;background:var(--paper);border:1px solid var(--line);border-radius:26px;padding:28px 22px;box-shadow:0 12px 36px rgba(42,41,64,.1);text-align:center}
+.gate-logo{width:64px;height:64px;border-radius:18px;display:block;margin:0 auto 12px;box-shadow:0 4px 14px rgba(52,50,92,.22)}
+.gate-title{margin:0 0 8px;font-size:24px;font-weight:700;letter-spacing:.16em;color:var(--ink)}
+.gate-sub{margin:0 0 20px;font-size:14.5px;line-height:1.65;color:var(--muted)}
+.gate-gbtn{justify-content:center;margin:0 auto}
+.gate-step2{text-align:left}
+.gate-step2 .acc-prof{margin-bottom:16px;padding-bottom:14px;border-bottom:1px dashed var(--line)}
+.gate-step2 .members{margin-bottom:4px}
+.gate-wait{margin:0;font-size:13.5px;color:var(--muted)}
+.acc-sc{margin-top:16px;padding-top:16px;border-top:1px dashed var(--line)}
+.acc-sc-hd{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:14px;font-weight:700;color:var(--ink)}
+.acc-sc-hd svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--go);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.acc-sc-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.sc-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:none;border-radius:999px;background:#34325c;color:#ffffff;font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer;transition:background .15s,transform .12s}
+.sc-btn:hover{background:#252346}
+.sc-btn:active{transform:scale(.97)}
+.sc-btn svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.acc-copy{background:none;border:1px solid var(--line);border-radius:999px;min-height:40px;padding:0 14px;font-family:inherit;font-size:13.5px;color:var(--muted);cursor:pointer}
+.acc-copy:hover{background:var(--hover);color:var(--ink)}
 
 /* 品項卡片（桌機、手機共用）：每個餐點獨立一張卡，餐點名稱為主、評價按鈕為輔 */
 #reviewView .card-list{overflow:visible;border:none;border-radius:0;background:transparent}
@@ -826,6 +847,14 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
               </div>
               <button type="button" class="acc-clear" id="accClearBtn" data-act="accclear" hidden>解除固定身分</button>
             </div>
+            <div class="acc-sc">
+              <p class="acc-sc-hd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>iPhone「新增餐廳」捷徑</p>
+              <p class="set-desc">點下方按鈕會自動複製你的帳號代碼，並開啟 iPhone 捷徑安裝頁；匯入畫面出現時點一下「貼上」即可完成綁定。</p>
+              <div class="acc-sc-acts">
+                <button type="button" class="sc-btn" id="scInstallBtn" data-act="scinstall"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>一鍵安裝「新增餐廳」捷徑</button>
+                <button type="button" class="acc-copy" data-act="sccopy">只複製我的帳號代碼</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -858,6 +887,36 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
 <div class="pstage-scrim" id="pstageScrim" hidden></div>
 <div class="pstage" id="pstage" hidden></div>
 <div class="pghost" id="pghost" hidden></div>
+<div class="auth-gate" id="authGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle" hidden>
+  <div class="gate-card">
+    <img class="gate-logo" src="icon-192.png" alt="">
+    <h2 class="gate-title" id="gateTitle">美食地圖</h2>
+    <div id="gateStep1">
+      <p class="gate-sub">請先登入個人 Google 帳號，即可開始瀏覽餐廳、留下評價並安裝專屬的新增餐廳捷徑。</p>
+      <div class="gbtn-wrap gate-gbtn" id="gateGBtnWrap"></div>
+      <button type="button" class="glogin" id="gateGLoginBtn" data-act="glogin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.2 14.2a7.2 7.2 0 0 1 0-4.4V6.7H1.2a12 12 0 0 0 0 10.6l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A11.9 11.9 0 0 0 12 0 12 12 0 0 0 1.2 6.7l4 3.1c1-2.9 3.6-5 6.8-5z"/></svg><span>使用 Google 帳號登入</span></button>
+      <p class="acc-note" id="gateHint" hidden></p>
+    </div>
+    <div class="gate-step2" id="gateStep2" hidden>
+      <div class="acc-prof">
+        <div class="acc-ava" id="gateAva" aria-hidden="true"></div>
+        <div class="acc-info">
+          <p class="acc-name"><span id="gateName"></span></p>
+          <p class="acc-email" id="gateEmail"></p>
+        </div>
+        <button type="button" class="acc-out" data-act="glogout">登出</button>
+      </div>
+      <p class="acc-bind-hd"><b>最後一步：選擇你的身分組</b></p>
+      <p class="set-desc">之後寫評價與透過捷徑新增餐廳，都會自動帶入這個身分（留言時仍可改選其他人）：</p>
+      <div class="members" id="gateMembers"></div>
+      <p class="label">或新增自己的身分</p>
+      <div class="newmem">
+        <input id="gateNewMember" maxlength="12" placeholder="例：爸爸、媽媽、小明" aria-label="新增並綁定身分名字" autocomplete="off">
+        <button class="ghost" type="button" id="gateAddBtn" data-act="gateadd">新增並開始</button>
+      </div>
+    </div>
+  </div>
+</div>
 <div id="toast" role="status" hidden></div>
 
 <script>
@@ -868,6 +927,8 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
   // ★ Google 帳號登入：在 Google Cloud Console 建立 OAuth 用戶端 ID（網頁應用程式）後，貼在下方引號裡。
   //   留空時，本機預覽（localhost）可先用「測試帳號」體驗登入與綁定身分組流程；正式網址則會提示尚未設定。
   var GOOGLE_CLIENT_ID = "141609271636-iofd563qgd14h780m8obboc6k9tmpue2.apps.googleusercontent.com";
+  // ★ iPhone「新增餐廳」捷徑的 iCloud 分享連結（請將匯入問題設好後產生的網址貼在引號裡）。
+  var SHORTCUT_URL = "https://www.icloud.com/shortcuts/940ab6c210424cb097b30b379439583b";
   var POLL_MS = 20000;
 
   var KEY = "meat-rating-v2";
@@ -2270,6 +2331,7 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
   document.addEventListener("keydown", function(e){ if(e.key === "Escape" && SOPEN) closeSearch(); });
 
   function render(){
+    renderAuthGate();
     if(typeof hideNP === "function") hideNP();
     if(DRAFT && (cur !== DRAFT.id || view !== "review")) dropDraft();
     if(!findRest(cur)) pickCurrent();
@@ -2310,6 +2372,7 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
       setTitle("設定");
       document.title = "美食地圖";
       renderAccount();
+      renderAuthGate();
       return;
     }
     setTitle(rest ? rest.name : "");
@@ -2531,20 +2594,24 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
       saveAuth();
       if(ACCOUNTS[AUTH.sub]) setMe(ACCOUNTS[AUTH.sub]);
       renderAccount();
+      renderAuthGate();
       toast("已登入 Google 帳號");
     }catch(e){
       toast("登入失敗，請再試一次");
     }
   }
   function mountGoogleBtn(){
-    var wrap = $("#gBtnWrap");
-    if(!wrap || !GOOGLE_CLIENT_ID || !window.google || !google.accounts || !google.accounts.id) return;
+    if(!GOOGLE_CLIENT_ID || !window.google || !google.accounts || !google.accounts.id) return;
     if(!gisReady){
       google.accounts.id.initialize({ client_id:GOOGLE_CLIENT_ID, callback:onGoogleCredential, auto_select:false });
       gisReady = true;
     }
-    wrap.innerHTML = "";
-    google.accounts.id.renderButton(wrap, { type:"standard", shape:"pill", theme:"outline", size:"large", text:"signin_with", locale:"zh_TW" });
+    ["#gateGBtnWrap", "#gBtnWrap"].forEach(function(sel){
+      var wrap = $(sel);
+      if(!wrap || wrap.hidden) return;
+      wrap.innerHTML = "";
+      google.accounts.id.renderButton(wrap, { type:"standard", shape:"pill", theme:"outline", size:"large", text:"signin_with", locale:"zh_TW" });
+    });
   }
   function initGoogleSignIn(){
     if(!GOOGLE_CLIENT_ID) return;
@@ -2555,7 +2622,13 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
     s.src = "https://accounts.google.com/gsi/client";
     s.async = true; s.defer = true;
     s.onload = function(){ gisLoading = false; mountGoogleBtn(); };
-    s.onerror = function(){ gisLoading = false; var h = $("#accHint"); if(h){ h.hidden = false; h.textContent = "無法載入 Google 登入元件，請檢查網路後重試。"; } };
+    s.onerror = function(){
+      gisLoading = false;
+      ["#accHint", "#gateHint"].forEach(function(sel){
+        var h = $(sel);
+        if(h){ h.hidden = false; h.textContent = "無法載入 Google 登入元件，請檢查網路後重試。"; }
+      });
+    };
     document.head.appendChild(s);
   }
   function handleGLoginClick(){
@@ -2565,6 +2638,7 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
       saveAuth();
       if(ACCOUNTS[AUTH.sub]) setMe(ACCOUNTS[AUTH.sub]);
       renderAccount();
+      renderAuthGate();
       toast("已進入本機測試登入模式");
       return;
     }
@@ -2574,6 +2648,7 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
     AUTH = null; saveAuth();
     try{ if(window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); }catch(e){}
     renderAccount();
+    renderAuthGate();
     toast("已登出 Google 帳號");
   }
   function bindMember(raw){
@@ -2590,7 +2665,78 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
     saveAccounts();
     if(!AUTH.demo) send({ op:"setAccount", sub:AUTH.sub, member:m });
     renderAccount();
+    renderAuthGate();
     toast(m ? "已固定身分為「" + m + "」" : "已解除固定身分");
+  }
+  function fillAvatar(el, auth){
+    if(!el || !auth) return;
+    el.innerHTML = (auth.picture && /^https:\/\//.test(auth.picture))
+      ? '<img src="' + esc(auth.picture) + '" alt="" referrerpolicy="no-referrer">'
+      : esc((auth.name || "?").charAt(0).toUpperCase());
+  }
+  function renderAuthGate(){
+    var gate = $("#authGate");
+    if(!gate) return;
+    var needAuth = !(AUTH && AUTH.sub);
+    var needBind = !needAuth && !fixedMember();
+    var show = needAuth || needBind;
+    gate.hidden = !show;
+    document.body.classList.toggle("gate-on", show);
+    if(!show) return;
+    $("#gateStep1").hidden = !needAuth;
+    $("#gateStep2").hidden = !needBind;
+    if(needAuth){
+      var gw = $("#gateGBtnWrap"), btn = $("#gateGLoginBtn"), hint = $("#gateHint");
+      if(GOOGLE_CLIENT_ID){
+        gw.hidden = false; btn.hidden = true; hint.hidden = true;
+        initGoogleSignIn();
+      } else {
+        gw.hidden = true; btn.hidden = false; hint.hidden = false;
+        hint.textContent = isLocalHost()
+          ? "本機預覽模式：點擊上方按鈕可先以測試帳號體驗完整登入流程。"
+          : "尚未設定 Google 用戶端 ID，請先在 index.html 填入 GOOGLE_CLIENT_ID。";
+      }
+      return;
+    }
+    fillAvatar($("#gateAva"), AUTH);
+    $("#gateName").textContent = AUTH.name || "Google 使用者";
+    $("#gateEmail").textContent = AUTH.email || "";
+    $("#gateMembers").innerHTML = S.members.length ? S.members.map(function(m){
+      return '<button type="button" class="mbtn" data-act="accpick" data-m="' + esc(m) + '">' + esc(m) + '</button>';
+    }).join("") : '<p class="gate-wait">正在載入身分清單，或直接在下方輸入你的名字…</p>';
+  }
+  function copyText(text, ok){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ if(ok) ok(true); }, function(){ fallbackCopy(text, ok); });
+    } else fallbackCopy(text, ok);
+  }
+  function fallbackCopy(text, ok){
+    try{
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;left:-9999px;opacity:0";
+      document.body.appendChild(ta); ta.select();
+      var done = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if(ok) ok(!!done);
+    }catch(e){ if(ok) ok(false); }
+  }
+  function copySubOnly(){
+    if(!AUTH || !AUTH.sub) return;
+    copyText(AUTH.sub, function(ok){
+      toast(ok ? "已複製你的帳號代碼" : "複製失敗，請重試");
+    });
+  }
+  function installShortcut(){
+    if(!AUTH || !AUTH.sub) return;
+    copyText(AUTH.sub, function(ok){
+      if(/^https:\/\/www\.icloud\.com\/shortcuts\//.test(SHORTCUT_URL)){
+        toast(ok ? "已複製你的帳號代碼！即將開啟捷徑，匯入時請點「貼上」" : "即將開啟捷徑安裝頁");
+        setTimeout(function(){ window.location.href = SHORTCUT_URL; }, 350);
+      } else {
+        toast((ok ? "已複製你的帳號代碼！" : "") + "請先設定 SHORTCUT_URL 捷徑連結，即可一鍵跳轉安裝");
+      }
+    });
   }
   function renderAccount(){
     var outBox = $("#accOut"), inBox = $("#accIn");
@@ -2914,7 +3060,10 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
     else if(act === "glogout") signOutGoogle();
     else if(act === "accpick") bindMember(b.dataset.m);
     else if(act === "accadd") addAndBindMember();
+    else if(act === "gateadd"){ var gi = $("#gateNewMember"); if(gi && gi.value.trim()){ bindMember(gi.value.trim()); gi.value = ""; } }
     else if(act === "accclear") bindMember("");
+    else if(act === "scinstall") installShortcut();
+    else if(act === "sccopy") copySubOnly();
     else if(b.classList.contains("mbtn") && b.closest("#memberList")){
       if(fixedMember()){
         sheet.sel = b.dataset.m;
@@ -2925,6 +3074,7 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
   $("#addMember").addEventListener("click", addMember);
   $("#newMember").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); addMember(); } });
   $("#accNewMember").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); addAndBindMember(); } });
+  $("#gateNewMember").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); var v = this.value.trim(); if(v){ bindMember(v); this.value = ""; } } });
   $("#sheetSubmit").addEventListener("click", function(){ if(sheet.sel) apply(sheet.sel); });
   $("#sheetClose").addEventListener("click", closeSheet);
   $("#noteSave").addEventListener("click", saveEdit);
