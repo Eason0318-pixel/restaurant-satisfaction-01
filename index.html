@@ -541,6 +541,15 @@ body.gate-on{overflow:hidden}
 .sc-lbl{margin:0;font-size:14px;font-weight:600;color:var(--muted)}
 .sc-btn.sec{background:var(--field);color:#34325c;border:1.5px solid #34325c}
 .sc-btn.sec:hover{background:#eef0f8}
+.sh-list{display:flex;flex-direction:column;gap:18px;margin-top:4px}
+.sh-item{padding-top:16px;border-top:1px dashed var(--line)}
+.sh-item:first-child{padding-top:0;border-top:none}
+.sh-q{margin:0 0 10px;font-size:15px;font-weight:700;color:var(--ink);line-height:1.45}
+.sh-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:var(--add-bg);border:1px solid var(--line)}
+.sh-seg button{min-height:42px;padding:6px 10px;border:none;border-radius:999px;background:transparent;color:var(--muted);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .18s ease,color .18s ease,box-shadow .18s ease}
+.sh-seg button[aria-pressed="true"]{background:#34325c;color:#ffffff;box-shadow:0 2px 8px rgba(52,50,92,.25)}
+.sh-seg button:not([aria-pressed="true"]):hover{color:var(--ink)}
+.sh-hint{margin:8px 0 0;font-size:12.5px;line-height:1.55;color:var(--muted)}
 .acc-copy{background:none;border:1px solid var(--line);border-radius:999px;min-height:40px;padding:0 14px;font-family:inherit;font-size:13.5px;color:var(--muted);cursor:pointer}
 .acc-copy:hover{background:var(--hover);color:var(--ink)}
 
@@ -851,6 +860,12 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
               <span class="set-meta"><span class="set-name">新增餐廳捷徑</span><span class="set-sub">iPhone 一鍵安裝與複製帳號代碼</span></span>
               <svg class="set-arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
             </button>
+            <button type="button" class="set-btn" data-act="setsub" data-sub="share">
+              <span class="set-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.7"/><circle cx="6" cy="12" r="2.7"/><circle cx="18" cy="19" r="2.7"/><path d="M8.5 10.7l7-4.4M8.5 13.3l7 4.4"/></svg></span>
+              <span class="set-meta"><span class="set-name">分享權限</span><span class="set-sub">決定是否與其他人共享清單與評價</span></span>
+              <span class="set-val" id="setShareVal"></span>
+              <svg class="set-arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </button>
           </div>
         </div>
         <div id="setSubAccount" hidden>
@@ -900,6 +915,30 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
               <div class="sc-step">
                 <p class="sc-lbl">點這裡</p>
                 <button type="button" class="sc-btn" id="scInstallBtn" data-act="scopen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>建立 iPhone 捷徑</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="setSubShare" hidden>
+          <div class="dback"><button type="button" data-act="setback">‹ 返回設定</button></div>
+          <div class="set-card" id="shareCard">
+            <h3 class="set-h"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.7"/><circle cx="6" cy="12" r="2.7"/><circle cx="18" cy="19" r="2.7"/><path d="M8.5 10.7l7-4.4M8.5 13.3l7 4.4"/></svg>分享權限</h3>
+            <div class="sh-list">
+              <div class="sh-item">
+                <p class="sh-q">1. 是否分享自己的美食清單與餐廳評價</p>
+                <div class="sh-seg" role="group" aria-label="是否分享自己的美食清單與餐廳評價">
+                  <button type="button" data-act="sharepref" data-k="shareOut" data-v="all" aria-pressed="true">與所有人分享</button>
+                  <button type="button" data-act="sharepref" data-k="shareOut" data-v="self" aria-pressed="false">只限自己存取</button>
+                </div>
+                <p class="sh-hint" id="shOutHint"></p>
+              </div>
+              <div class="sh-item">
+                <p class="sh-q">2. 是否接受其他人的美食清單與餐廳評價</p>
+                <div class="sh-seg" role="group" aria-label="是否接受其他人的美食清單與餐廳評價">
+                  <button type="button" data-act="sharepref" data-k="shareIn" data-v="all" aria-pressed="true">接受所有人的資料</button>
+                  <button type="button" data-act="sharepref" data-k="shareIn" data-v="self" aria-pressed="false">只顯示自己的資料</button>
+                </div>
+                <p class="sh-hint" id="shInHint"></p>
               </div>
             </div>
           </div>
@@ -1296,7 +1335,7 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
   var view = "review", setSub = "", setSubPushed = false, viewAnimTimer = null, VIEW_ORDER = { find:0, review:1, settings:2 };
   function pickView(){
     var h = (location.hash || "").replace(/^#/, "");
-    var sm = h.match(/^settings(?:\/(account|shortcut))?$/);
+    var sm = h.match(/^settings(?:\/(account|shortcut|share))?$/);
     if(sm){ view = "settings"; setSub = sm[1] || ""; }
     else if(/^find(\/\d+)?$/.test(h)) view = "find";
     else if(h && findRest(h)) view = "review";
@@ -1339,7 +1378,7 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
     viewAnimTimer = setTimeout(clearViewAnim, 300);
   }
   function openSetSub(sub){
-    if(sub !== "account" && sub !== "shortcut") return;
+    if(sub !== "account" && sub !== "shortcut" && sub !== "share") return;
     setSub = sub; setSubPushed = true;
     try{ history.pushState({ setSub:sub }, "", "#settings/" + sub); }catch(e){ location.hash = "#settings/" + sub; }
     render();
@@ -1368,11 +1407,12 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
     window.scrollTo(0, 0);
   }
   function renderSettings(){
-    var menu = $("#setMenu"), acc = $("#setSubAccount"), sc = $("#setSubShortcut");
-    if(!menu || !acc || !sc) return;
+    var menu = $("#setMenu"), acc = $("#setSubAccount"), sc = $("#setSubShortcut"), sh = $("#setSubShare");
+    if(!menu || !acc || !sc || !sh) return;
     menu.hidden = !!setSub;
     acc.hidden = setSub !== "account";
     sc.hidden = setSub !== "shortcut";
+    sh.hidden = setSub !== "share";
     var fm = fixedMember();
     var valEl = $("#setAccVal");
     if(valEl){
@@ -1386,6 +1426,25 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
         ? "目前綁定身分：<b>" + esc(fm) + "</b>"
         : "目前尚未固定身分";
     }
+    var pr = myPrefs();
+    var shVal = $("#setShareVal");
+    if(shVal){
+      var label = (pr.shareOut === "all" && pr.shareIn === "all") ? "共享中"
+        : (pr.shareOut === "self" && pr.shareIn === "self") ? "僅限自己"
+        : pr.shareOut === "self" ? "不對外分享" : "只看自己";
+      shVal.textContent = label;
+      shVal.className = "set-val" + (label === "共享中" ? "" : " none");
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("#shareCard .sh-seg button"), function(btn){
+      btn.setAttribute("aria-pressed", String(pr[btn.dataset.k] === btn.dataset.v));
+    });
+    var oh = $("#shOutHint"), ih = $("#shInHint");
+    if(oh) oh.textContent = pr.shareOut === "self"
+      ? "目前其他人將看不到你新增的餐廳與評價。"
+      : "目前其他人可以看到你新增的餐廳與評價。";
+    if(ih) ih.textContent = pr.shareIn === "self"
+      ? "目前「找餐廳」與「寫評價」只顯示你自己的資料。"
+      : "目前會顯示所有開放分享成員的資料。";
     if(setSub === "account") renderAccount();
   }
   function setView(v){
@@ -1538,11 +1597,30 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
       saveAccounts();
       if(AUTH && !AUTH.demo && ACCOUNTS[AUTH.sub]) setMe(ACCOUNTS[AUTH.sub]);
     }
+    if(st.prefs && typeof st.prefs === "object"){
+      var nextP = {};
+      if(PREFS.demo_local_user) nextP.demo_local_user = PREFS.demo_local_user;
+      Object.keys(st.prefs).forEach(function(k){
+        var pv = st.prefs[k];
+        if(k && pv && typeof pv === "object" && !BAD[k]){
+          nextP[k] = { shareOut:pv.shareOut === "self" ? "self" : "all", shareIn:pv.shareIn === "self" ? "self" : "all" };
+        }
+      });
+      PREFS = nextP;
+      savePrefs();
+    }
+    if(Array.isArray(st.privateMembers)){
+      var nextPM = {};
+      st.privateMembers.forEach(function(m){ if(m && !BAD[m]) nextPM[m] = true; });
+      PRIV_MEMBERS = nextPM;
+    }
     if(Array.isArray(st.places)){
       // 雲端的 places 工作表是正本，已經包含所有修改，所以暫存的修改可以清掉
       SRV = st.places; PEDIT = {}; savePE();
       try{ if(SRV.length) localStorage.setItem(PCACHE_KEY, JSON.stringify(SRV)); }catch(e){}
       applyPlaces(); maybeImportPlaces();
+    } else {
+      applyPlaces();
     }
     if(DRAFT){
       var same = S.restaurants.filter(function(r){ return r.name.trim().toLowerCase() === DRAFT.name.toLowerCase(); })[0];
@@ -1605,7 +1683,7 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
   /* ---------- 畫面 ---------- */
   function itemHTML(it){
     var votes = it.votes || {};
-    var names = Object.keys(votes);
+    var names = Object.keys(votes).filter(function(m){ return !memberHidden(m); });
     var cols = R.map(function(o){
       var who = names.filter(function(m){ return votes[m].r === o.t; });
       return '<div class="col">' +
@@ -1637,7 +1715,7 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
   function setMe(m){ try{ localStorage.setItem(ME_KEY, m); }catch(e){} }
   function noteList(it){
     var votes = it.votes || {}, me = getMe(), L = [];
-    Object.keys(votes).forEach(function(m){ if(votes[m].n) L.push({ m:m, r:votes[m].r, n:votes[m].n, mine:m === me }); });
+    Object.keys(votes).forEach(function(m){ if(votes[m].n && !memberHidden(m)) L.push({ m:m, r:votes[m].r, n:votes[m].n, mine:m === me }); });
     L.sort(function(a, b){ return (b.mine ? 1 : 0) - (a.mine ? 1 : 0); });
     return L;
   }
@@ -1804,12 +1882,14 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
   }
   // 雲端有資料就用雲端的，否則用 places.json
   function applyPlaces(){
-    if(SRV && SRV.length) PLACES = SRV;
-    else if(SRV === null && REMOTE && CACHE) PLACES = CACHE;
-    else if(SEED_DONE && (SRV || !REMOTE || CLOUD_FAIL)) PLACES = SEED;
+    var raw;
+    if(SRV && SRV.length) raw = SRV;
+    else if(SRV === null && REMOTE && CACHE) raw = CACHE;
+    else if(SEED_DONE && (SRV || !REMOTE || CLOUD_FAIL)) raw = SEED;
     else return;
     // 只在本機預覽時，把 places.demo.json（示意用的假資料，不上傳）依店名合併進來，方便檢查詳情頁版面
-    DEMO.forEach(function(x){ PLACES.forEach(function(p){ if(p.name === x.name) for(var k in x) p[k] = x[k]; }); });
+    DEMO.forEach(function(x){ raw.forEach(function(p){ if(p.name === x.name) for(var k in x) p[k] = x[k]; }); });
+    PLACES = raw.filter(function(p){ return !memberHidden(String(p.addedBy || "").trim() || "奕銘"); });
   }
   function loadDemo(){
     if(!LOCAL_HOST) return null;
@@ -2492,7 +2572,7 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
     var c = {"超好吃":0, "好吃":0, "普通":0, "有點雷":0};
     items.forEach(function(it){
       var v = it.votes || {};
-      Object.keys(v).forEach(function(m){ if(c[v[m].r] != null) c[v[m].r]++; });
+      Object.keys(v).forEach(function(m){ if(!memberHidden(m) && c[v[m].r] != null) c[v[m].r]++; });
     });
     $("#c1").textContent = c["超好吃"];
     $("#c2").textContent = c["好吃"];
@@ -2660,16 +2740,49 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
   $("#restDelete").addEventListener("click", function(e){ deleteRest(e.currentTarget); });
 
   /* ---------- Google 帳號與固定身分組 ---------- */
-  var AUTH_KEY = "meat-rating-auth", ACC_KEY = "meat-rating-accounts";
-  var AUTH = null, ACCOUNTS = {}, gisLoading = false, gisReady = false;
+  var AUTH_KEY = "meat-rating-auth", ACC_KEY = "meat-rating-accounts", PREFS_KEY = "meat-rating-share-prefs";
+  var AUTH = null, ACCOUNTS = {}, PREFS = {}, PRIV_MEMBERS = {}, gisLoading = false, gisReady = false;
   (function(){
     try{ var a = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); if(a && typeof a === "object" && a.sub) AUTH = a; }catch(e){}
     try{ var m = JSON.parse(localStorage.getItem(ACC_KEY) || "{}"); if(m && typeof m === "object") ACCOUNTS = m; }catch(e){}
+    try{ var p = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}"); if(p && typeof p === "object") PREFS = p; }catch(e){}
   })();
   function isLocalHost(){ return location.hostname === "localhost" || location.hostname === "127.0.0.1"; }
   function saveAuth(){ try{ if(AUTH) localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)); else localStorage.removeItem(AUTH_KEY); }catch(e){} }
   function saveAccounts(){ try{ localStorage.setItem(ACC_KEY, JSON.stringify(ACCOUNTS)); }catch(e){} }
+  function savePrefs(){ try{ localStorage.setItem(PREFS_KEY, JSON.stringify(PREFS)); }catch(e){} }
   function fixedMember(){ return (AUTH && AUTH.sub && ACCOUNTS[AUTH.sub]) ? ACCOUNTS[AUTH.sub] : ""; }
+  function myPrefs(){
+    var p = (AUTH && AUTH.sub && PREFS[AUTH.sub]) ? PREFS[AUTH.sub] : null;
+    return { shareOut:(p && p.shareOut === "self") ? "self" : "all", shareIn:(p && p.shareIn === "self") ? "self" : "all" };
+  }
+  function memberHidden(name){
+    var me = fixedMember();
+    if(me && name === me) return false;
+    if(myPrefs().shareIn === "self") return true;
+    if(name && PRIV_MEMBERS[name]) return true;
+    return false;
+  }
+  function setSharePref(k, v){
+    if(!AUTH || !AUTH.sub) return;
+    if(k !== "shareOut" && k !== "shareIn") return;
+    var val = v === "self" ? "self" : "all";
+    var curP = myPrefs();
+    curP[k] = val;
+    PREFS[AUTH.sub] = curP;
+    savePrefs();
+    var fm = fixedMember();
+    if(k === "shareOut" && fm){
+      if(val === "self") PRIV_MEMBERS[fm] = true;
+      else delete PRIV_MEMBERS[fm];
+    }
+    if(!AUTH.demo) send({ op:"setSharePrefs", sub:AUTH.sub, shareOut:curP.shareOut, shareIn:curP.shareIn });
+    applyPlaces();
+    render();
+    toast(k === "shareOut"
+      ? (val === "self" ? "已設為：只限自己存取" : "已設為：與所有人分享")
+      : (val === "self" ? "已設為：只顯示自己的資料" : "已設為：接受所有人的資料"));
+  }
   function currentAdder(){ return fixedMember() || (AUTH && AUTH.name ? String(AUTH.name).trim().slice(0, 12) : ""); }
   function requireGoogleLogin(actionLabel){
     if(AUTH && AUTH.sub) return true;
@@ -3175,6 +3288,7 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
     else if(act === "accclear") bindMember("");
     else if(act === "setsub") openSetSub(b.dataset.sub);
     else if(act === "setback") closeSetSub();
+    else if(act === "sharepref") setSharePref(b.dataset.k, b.dataset.v);
     else if(act === "scinstall") installShortcut();
     else if(act === "scopen") openShortcut();
     else if(act === "sccopy") copySubOnly();
@@ -3634,7 +3748,7 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
   })();
   function onRouteChange(){
     var h = (location.hash || "").replace(/^#/, "");
-    var sm = h.match(/^settings(?:\/(account|shortcut))?$/);
+    var sm = h.match(/^settings(?:\/(account|shortcut|share))?$/);
     if(sm){
       var nextSub = sm[1] || "", prevV = view, prevSub = setSub;
       view = "settings"; setSub = nextSub;

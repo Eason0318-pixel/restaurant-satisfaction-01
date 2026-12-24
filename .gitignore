@@ -4,3 +4,5 @@ node_modules/
 legacy-bot/
 places.demo.json
 migration/
+.clasprc.json
+backend/.clasp.json
