@@ -452,6 +452,20 @@ body[data-view="settings"] main{width:100%;max-width:none}
 body[data-view="settings"] header{display:none}
 .set-wrap{max-width:680px;margin:0 auto}
 .set-title{margin:4px 0 14px;font-size:22px;font-weight:700;letter-spacing:.12em;color:var(--ink)}
+.set-list{display:flex;flex-direction:column;gap:12px}
+.set-btn{display:flex;align-items:center;gap:14px;width:100%;padding:16px;background:var(--paper);border:1px solid var(--line);border-radius:16px;color:var(--ink);text-align:left;font-family:inherit;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.04);-webkit-tap-highlight-color:transparent;transition:border-color .15s,box-shadow .15s,transform .15s}
+.set-btn:hover{border-color:var(--accent-mid);box-shadow:0 4px 14px rgba(0,0,0,.08);transform:translateY(-1px)}
+.set-btn:active{transform:scale(.99)}
+.set-ico{width:42px;height:42px;border-radius:12px;background:#fbf3ec;color:var(--go);display:flex;align-items:center;justify-content:center;flex:none}
+.set-ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.set-meta{flex:1;min-width:0}
+.set-name{display:block;font-size:16px;font-weight:700;letter-spacing:.06em;color:var(--ink)}
+.set-sub{display:block;margin-top:2px;font-size:13px;color:var(--muted)}
+.set-val{flex:none;font-size:12.5px;font-weight:600;color:#34325c;background:#eef0f8;padding:3px 10px;border-radius:999px;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-val.none{color:var(--muted);background:var(--add-bg);font-weight:400}
+.set-arr{flex:none;width:18px;height:18px;color:var(--muted);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sc-who{margin:0 0 14px;font-size:13.5px;color:var(--ink);padding:8px 12px;border-radius:12px;background:#eef0f8}
+.sc-who b{color:#34325c}
 .set-card{padding:20px 18px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius)}
 .set-empty{margin:0;font-size:15px;line-height:1.7;color:var(--muted)}
 .set-h{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:16px;font-weight:700;letter-spacing:.08em;color:var(--ink)}
@@ -514,7 +528,6 @@ body.gate-on{overflow:hidden}
 .gate-step2 .acc-prof{margin-bottom:16px;padding-bottom:14px;border-bottom:1px dashed var(--line)}
 .gate-step2 .members{margin-bottom:4px}
 .gate-wait{margin:0;font-size:13.5px;color:var(--muted)}
-.acc-sc{margin-top:16px;padding-top:16px;border-top:1px dashed var(--line)}
 .acc-sc-hd{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:14px;font-weight:700;color:var(--ink)}
 .acc-sc-hd svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--go);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .acc-sc-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
@@ -818,42 +831,64 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
 
     <section class="section" id="settingsView" hidden>
       <div class="set-wrap">
-        <h2 class="set-title">設定</h2>
-        <div class="set-card" id="accCard">
-          <h3 class="set-h"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>帳號</h3>
-          <div id="accOut">
-            <p class="set-desc">登入個人 Google 帳號後，可固定自己的留言身分組；在寫評價頁面留言時會先自動帶入，送出前仍可更改。</p>
-            <div class="gbtn-wrap" id="gBtnWrap" hidden></div>
-            <button type="button" class="glogin" id="gLoginBtn" data-act="glogin"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.2 14.2a7.2 7.2 0 0 1 0-4.4V6.7H1.2a12 12 0 0 0 0 10.6l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A11.9 11.9 0 0 0 12 0 12 12 0 0 0 1.2 6.7l4 3.1c1-2.9 3.6-5 6.8-5z"/></svg><span>使用 Google 帳號登入</span></button>
-            <p class="acc-note" id="accHint" hidden></p>
+        <div id="setMenu">
+          <h2 class="set-title">設定</h2>
+          <div class="set-list">
+            <button type="button" class="set-btn" data-act="setsub" data-sub="account">
+              <span class="set-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></span>
+              <span class="set-meta"><span class="set-name">帳號</span><span class="set-sub">Google 登入與固定留言身分組</span></span>
+              <span class="set-val" id="setAccVal"></span>
+              <svg class="set-arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </button>
+            <button type="button" class="set-btn" data-act="setsub" data-sub="shortcut">
+              <span class="set-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+              <span class="set-meta"><span class="set-name">新增餐廳捷徑</span><span class="set-sub">iPhone 一鍵安裝與複製帳號代碼</span></span>
+              <svg class="set-arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </button>
           </div>
-          <div id="accIn" hidden>
-            <div class="acc-prof">
-              <div class="acc-ava" id="accAva" aria-hidden="true"></div>
-              <div class="acc-info">
-                <p class="acc-name"><span id="accName"></span><span class="acc-tag" id="accDemoTag" hidden>本機測試</span></p>
-                <p class="acc-email" id="accEmail"></p>
-              </div>
-              <button type="button" class="acc-out" data-act="glogout">登出</button>
+        </div>
+        <div id="setSubAccount" hidden>
+          <div class="dback"><button type="button" data-act="setback">‹ 返回設定</button></div>
+          <div class="set-card" id="accCard">
+            <h3 class="set-h"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>帳號</h3>
+            <div id="accOut">
+              <p class="set-desc">登入個人 Google 帳號後，可固定自己的留言身分組；在寫評價頁面留言時會先自動帶入，送出前仍可更改。</p>
+              <div class="gbtn-wrap" id="gBtnWrap" hidden></div>
+              <button type="button" class="glogin" id="gLoginBtn" data-act="glogin"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.2 14.2a7.2 7.2 0 0 1 0-4.4V6.7H1.2a12 12 0 0 0 0 10.6l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A11.9 11.9 0 0 0 12 0 12 12 0 0 0 1.2 6.7l4 3.1c1-2.9 3.6-5 6.8-5z"/></svg><span>使用 Google 帳號登入</span></button>
+              <p class="acc-note" id="accHint" hidden></p>
             </div>
-            <div class="acc-bind">
-              <div class="acc-bind-hd"><b>固定留言身分組</b><span class="acc-cur" id="accCur"></span></div>
-              <p class="set-desc">選擇你在「寫評價」時要自動帶入的身分（留言時仍可改選其他人）：</p>
-              <div class="members" id="accMembers"></div>
-              <p class="label">或新增並綁定身分</p>
-              <div class="newmem">
-                <input id="accNewMember" maxlength="12" placeholder="例：爸爸、媽媽、小明" aria-label="新增並綁定身分名字" autocomplete="off">
-                <button class="ghost" type="button" id="accAddBtn" data-act="accadd">新增並綁定</button>
+            <div id="accIn" hidden>
+              <div class="acc-prof">
+                <div class="acc-ava" id="accAva" aria-hidden="true"></div>
+                <div class="acc-info">
+                  <p class="acc-name"><span id="accName"></span><span class="acc-tag" id="accDemoTag" hidden>本機測試</span></p>
+                  <p class="acc-email" id="accEmail"></p>
+                </div>
+                <button type="button" class="acc-out" data-act="glogout">登出</button>
               </div>
-              <button type="button" class="acc-clear" id="accClearBtn" data-act="accclear" hidden>解除固定身分</button>
+              <div class="acc-bind">
+                <div class="acc-bind-hd"><b>固定留言身分組</b><span class="acc-cur" id="accCur"></span></div>
+                <p class="set-desc">選擇你在「寫評價」時要自動帶入的身分（留言時仍可改選其他人）：</p>
+                <div class="members" id="accMembers"></div>
+                <p class="label">或新增並綁定身分</p>
+                <div class="newmem">
+                  <input id="accNewMember" maxlength="12" placeholder="例：爸爸、媽媽、小明" aria-label="新增並綁定身分名字" autocomplete="off">
+                  <button class="ghost" type="button" id="accAddBtn" data-act="accadd">新增並綁定</button>
+                </div>
+                <button type="button" class="acc-clear" id="accClearBtn" data-act="accclear" hidden>解除固定身分</button>
+              </div>
             </div>
-            <div class="acc-sc">
-              <p class="acc-sc-hd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>iPhone「新增餐廳」捷徑</p>
-              <p class="set-desc">點下方按鈕會自動複製你的帳號代碼，並開啟 iPhone 捷徑安裝頁；匯入畫面出現時點一下「貼上」即可完成綁定。</p>
-              <div class="acc-sc-acts">
-                <button type="button" class="sc-btn" id="scInstallBtn" data-act="scinstall"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>一鍵安裝「新增餐廳」捷徑</button>
-                <button type="button" class="acc-copy" data-act="sccopy">只複製我的帳號代碼</button>
-              </div>
+          </div>
+        </div>
+        <div id="setSubShortcut" hidden>
+          <div class="dback"><button type="button" data-act="setback">‹ 返回設定</button></div>
+          <div class="set-card" id="scCard">
+            <h3 class="set-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>新增餐廳捷徑</h3>
+            <p class="sc-who" id="scWho"></p>
+            <p class="set-desc">點下方按鈕會自動複製你的帳號代碼，並開啟 iPhone 捷徑安裝頁；匯入畫面出現時點一下「貼上」即可完成綁定，之後從 IG／Threads 分享餐廳就會自動記為你的身分。</p>
+            <div class="acc-sc-acts">
+              <button type="button" class="sc-btn" id="scInstallBtn" data-act="scinstall"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>一鍵安裝「新增餐廳」捷徑</button>
+              <button type="button" class="acc-copy" data-act="sccopy">只複製我的帳號代碼</button>
             </div>
           </div>
         </div>
@@ -1246,10 +1281,11 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
   }
 
   /* ---------- 第一階層：找餐廳 / 寫評價 / 設定 ---------- */
-  var view = "review", viewAnimTimer = null, VIEW_ORDER = { find:0, review:1, settings:2 };
+  var view = "review", setSub = "", setSubPushed = false, viewAnimTimer = null, VIEW_ORDER = { find:0, review:1, settings:2 };
   function pickView(){
     var h = (location.hash || "").replace(/^#/, "");
-    if(h === "settings") view = "settings";
+    var sm = h.match(/^settings(?:\/(account|shortcut))?$/);
+    if(sm){ view = "settings"; setSub = sm[1] || ""; }
     else if(/^find(\/\d+)?$/.test(h)) view = "find";
     else if(h && findRest(h)) view = "review";
     else {
@@ -1270,9 +1306,13 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
   }
   function animateView(v, prev){
     clearViewAnim();
-    var from = VIEW_ORDER[prev] != null ? VIEW_ORDER[prev] : 1;
-    var to = VIEW_ORDER[v] != null ? VIEW_ORDER[v] : 1;
-    var cls = to >= from ? "view-in-r" : "view-in-l";
+    var cls;
+    if(prev === "settings-back") cls = "view-in-l";
+    else {
+      var from = VIEW_ORDER[prev] != null ? VIEW_ORDER[prev] : 1;
+      var to = VIEW_ORDER[v] != null ? VIEW_ORDER[v] : 1;
+      cls = to >= from ? "view-in-r" : "view-in-l";
+    }
     document.body.classList.add("view-anim");
     void document.body.offsetWidth;
     if(v === "find"){
@@ -1286,11 +1326,63 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
     }
     viewAnimTimer = setTimeout(clearViewAnim, 300);
   }
+  function openSetSub(sub){
+    if(sub !== "account" && sub !== "shortcut") return;
+    setSub = sub; setSubPushed = true;
+    try{ history.pushState({ setSub:sub }, "", "#settings/" + sub); }catch(e){ location.hash = "#settings/" + sub; }
+    render();
+    animateView("settings", "review");
+    window.scrollTo(0, 0);
+  }
+  function closeSetSub(){
+    if(!setSub) return;
+    if(setSubPushed){
+      setSubPushed = false;
+      history.back();
+      setTimeout(function(){
+        if(view === "settings" && setSub){
+          setSub = "";
+          try{ history.replaceState(null, "", "#settings"); }catch(e){}
+          render();
+          animateView("settings", "settings-back");
+        }
+      }, 120);
+      return;
+    }
+    setSub = "";
+    try{ history.replaceState(null, "", "#settings"); }catch(e){}
+    render();
+    animateView("settings", "settings-back");
+    window.scrollTo(0, 0);
+  }
+  function renderSettings(){
+    var menu = $("#setMenu"), acc = $("#setSubAccount"), sc = $("#setSubShortcut");
+    if(!menu || !acc || !sc) return;
+    menu.hidden = !!setSub;
+    acc.hidden = setSub !== "account";
+    sc.hidden = setSub !== "shortcut";
+    var fm = fixedMember();
+    var valEl = $("#setAccVal");
+    if(valEl){
+      var txt = fm || (AUTH ? "尚未固定" : "未登入");
+      valEl.textContent = txt;
+      valEl.className = "set-val" + (fm ? "" : " none");
+    }
+    var whoEl = $("#scWho");
+    if(whoEl){
+      whoEl.innerHTML = fm
+        ? "目前綁定身分：<b>" + esc(fm) + "</b>（分享餐廳時會自動記為這個身分）"
+        : "目前尚未固定身分，請先回到設定 →「帳號」完成綁定。";
+    }
+    if(setSub === "account") renderAccount();
+  }
   function setView(v){
+    if(v === "settings" && view === "settings" && setSub){ closeSetSub(); return; }
     var prev = view, changed = v !== view;
     if(typeof cancelPlaceAnim === "function") cancelPlaceAnim();
     if(NOPEN) setNOpen(false);
     view = v;
+    if(v !== "settings"){ setSub = ""; setSubPushed = false; }
     try{ localStorage.setItem(VIEW_KEY, v); }catch(e){}
     try{ history.replaceState(null, "", "#" + (v === "find" ? "find" : v === "settings" ? "settings" : cur)); }catch(e){}
     setDrawer(false); closeRestForm();
@@ -2371,7 +2463,7 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
       applyTheme(null);
       setTitle("設定");
       document.title = "美食地圖";
-      renderAccount();
+      renderSettings();
       renderAuthGate();
       return;
     }
@@ -3062,6 +3154,8 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
     else if(act === "accadd") addAndBindMember();
     else if(act === "gateadd"){ var gi = $("#gateNewMember"); if(gi && gi.value.trim()){ bindMember(gi.value.trim()); gi.value = ""; } }
     else if(act === "accclear") bindMember("");
+    else if(act === "setsub") openSetSub(b.dataset.sub);
+    else if(act === "setback") closeSetSub();
     else if(act === "scinstall") installShortcut();
     else if(act === "sccopy") copySubOnly();
     else if(b.classList.contains("mbtn") && b.closest("#memberList")){
@@ -3520,8 +3614,13 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
   })();
   function onRouteChange(){
     var h = (location.hash || "").replace(/^#/, "");
-    if(h === "settings"){
-      if(view !== "settings"){ var prevS = view; view = "settings"; render(); animateView("settings", prevS); }
+    var sm = h.match(/^settings(?:\/(account|shortcut))?$/);
+    if(sm){
+      var nextSub = sm[1] || "", prevV = view, prevSub = setSub;
+      view = "settings"; setSub = nextSub;
+      render();
+      if(prevV === "settings" && prevSub !== nextSub) animateView("settings", nextSub ? "review" : "settings-back");
+      else if(prevV !== "settings") animateView("settings", prevV);
     }
     else if(/^find(\/\d+)?$/.test(h)){
       if(view !== "find"){ view = "find"; render(); return; }
