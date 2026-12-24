@@ -471,6 +471,7 @@ body[data-view="settings"] header{display:none}
 .set-h{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:16px;font-weight:700;letter-spacing:.08em;color:var(--ink)}
 .set-h svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--go);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .set-desc{margin:0 0 14px;font-size:14px;line-height:1.65;color:var(--muted)}
+.set-desc b{color:var(--ink)}
 .gbtn-wrap{display:flex;align-items:center;min-height:42px}
 .glogin{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:#ffffff;color:var(--ink);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.06);transition:background .15s,border-color .15s,transform .12s}
 .glogin:hover{background:var(--hover);border-color:var(--accent-mid)}
@@ -535,6 +536,11 @@ body.gate-on{overflow:hidden}
 .sc-btn:hover{background:#252346}
 .sc-btn:active{transform:scale(.97)}
 .sc-btn svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sc-steps{display:flex;flex-direction:column;gap:18px;margin-top:6px}
+.sc-step{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.sc-lbl{margin:0;font-size:14px;font-weight:600;color:var(--muted)}
+.sc-btn.sec{background:var(--field);color:#34325c;border:1.5px solid #34325c}
+.sc-btn.sec:hover{background:#eef0f8}
 .acc-copy{background:none;border:1px solid var(--line);border-radius:999px;min-height:40px;padding:0 14px;font-family:inherit;font-size:13.5px;color:var(--muted);cursor:pointer}
 .acc-copy:hover{background:var(--hover);color:var(--ink)}
 
@@ -884,11 +890,17 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
           <div class="dback"><button type="button" data-act="setback">‹ 返回設定</button></div>
           <div class="set-card" id="scCard">
             <h3 class="set-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>新增餐廳捷徑</h3>
+            <p class="set-desc">新增捷徑後，看到喜歡的貼文/影片可透過<b>分享</b>直接存入app內</p>
             <p class="sc-who" id="scWho"></p>
-            <p class="set-desc">點下方按鈕會自動複製你的帳號代碼，並開啟 iPhone 捷徑安裝頁；匯入畫面出現時點一下「貼上」即可完成綁定，之後從 IG／Threads 分享餐廳就會自動記為你的身分。</p>
-            <div class="acc-sc-acts">
-              <button type="button" class="sc-btn" id="scInstallBtn" data-act="scinstall"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>一鍵安裝「新增餐廳」捷徑</button>
-              <button type="button" class="acc-copy" data-act="sccopy">只複製我的帳號代碼</button>
+            <div class="sc-steps">
+              <div class="sc-step">
+                <p class="sc-lbl">點這裡</p>
+                <button type="button" class="sc-btn sec" data-act="sccopy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>複製身分代碼</button>
+              </div>
+              <div class="sc-step">
+                <p class="sc-lbl">點這裡</p>
+                <button type="button" class="sc-btn" id="scInstallBtn" data-act="scopen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>建立 iPhone 捷徑</button>
+              </div>
             </div>
           </div>
         </div>
@@ -1371,8 +1383,8 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
     var whoEl = $("#scWho");
     if(whoEl){
       whoEl.innerHTML = fm
-        ? "目前綁定身分：<b>" + esc(fm) + "</b>（分享餐廳時會自動記為這個身分）"
-        : "目前尚未固定身分，請先回到設定 →「帳號」完成綁定。";
+        ? "目前綁定身分：<b>" + esc(fm) + "</b>"
+        : "目前尚未固定身分";
     }
     if(setSub === "account") renderAccount();
   }
@@ -2816,8 +2828,15 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
   function copySubOnly(){
     if(!AUTH || !AUTH.sub) return;
     copyText(AUTH.sub, function(ok){
-      toast(ok ? "已複製你的帳號代碼" : "複製失敗，請重試");
+      toast(ok ? "已複製身分代碼" : "複製失敗，請重試");
     });
+  }
+  function openShortcut(){
+    if(/^https:\/\/www\.icloud\.com\/shortcuts\//.test(SHORTCUT_URL)){
+      window.location.href = SHORTCUT_URL;
+    } else {
+      toast("尚未設定捷徑連結");
+    }
   }
   function installShortcut(){
     if(!AUTH || !AUTH.sub) return;
@@ -3157,6 +3176,7 @@ body.view-anim{overflow-x:hidden;overflow-x:clip}
     else if(act === "setsub") openSetSub(b.dataset.sub);
     else if(act === "setback") closeSetSub();
     else if(act === "scinstall") installShortcut();
+    else if(act === "scopen") openShortcut();
     else if(act === "sccopy") copySubOnly();
     else if(b.classList.contains("mbtn") && b.closest("#memberList")){
       if(fixedMember()){
